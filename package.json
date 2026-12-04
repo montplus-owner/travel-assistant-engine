@@ -1,0 +1,13 @@
+{
+  "name": "travel-assistant-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Travel Assistant PWA engine. Fictional demo data only.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "privacy": "node tools/privacy-scan.mjs .",
+    "check": "npm run privacy && npm test"
+  },
+  "engines": {"node": ">=20"}
+}
