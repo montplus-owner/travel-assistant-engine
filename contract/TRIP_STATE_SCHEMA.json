@@ -1,61 +1,427 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/travel-assistant/trip-state-1.0.json",
-  "title": "TRIP_STATE 1.0 (PROPOSED) - lokalny stan wykonania, eksportowalny",
+  "title": "TRIP_STATE 1.0 (PROPOSED, draft 2) - lokalny stan wykonania, eksportowalny",
   "type": "object",
   "additionalProperties": false,
-  "required": ["state_version", "trip_id", "package_revision", "updated_at", "activities"],
+  "required": [
+    "state_version",
+    "trip_id",
+    "package_revision",
+    "updated_at",
+    "activities"
+  ],
   "properties": {
-    "state_version": {"const": "1.0"},
-    "trip_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{2,47}$"},
-    "package_revision": {"type": "integer", "minimum": 1, "description": "Rewizja pakietu, wzgledem ktorej stan byl ostatnio uzgodniony."},
-    "updated_at": {"type": "string", "format": "date-time"},
+    "state_version": {
+      "const": "1.0"
+    },
+    "trip_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,47}$"
+    },
+    "package_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Rewizja pakietu, wzgledem ktorej stan byl ostatnio uzgodniony."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "activities": {
-      "type": "object", "maxProperties": 800,
-      "propertyNames": {"pattern": "^[a-z][a-z0-9_-]{1,47}$"},
+      "type": "object",
+      "maxProperties": 800,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+      },
       "additionalProperties": {
-        "type": "object", "additionalProperties": false, "required": ["status", "at"],
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "at"
+        ],
         "properties": {
-          "status": {"enum": ["pending", "in_progress", "done", "skipped"], "description": "skipped != done. Tylko dzialanie uzytkownika zmienia status; zegar i GPS nigdy."},
-          "at": {"type": "string", "format": "date-time"},
-          "reason": {"type": "string", "maxLength": 300}
+          "status": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "done",
+              "skipped"
+            ],
+            "description": "skipped != done. Tylko dzialanie uzytkownika zmienia status; zegar i GPS nigdy."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
         }
       }
     },
     "orphaned": {
-      "type": "object", "maxProperties": 800,
-      "description": "Wpisy czynnosci usunietych z pakietu po aktualizacji. Zachowane do eksportu, nie wplywaja na UI.",
-      "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["status", "at", "removed_in_revision"], "properties": {"status": {"enum": ["pending", "in_progress", "done", "skipped"]}, "at": {"type": "string", "format": "date-time"}, "removed_in_revision": {"type": "integer", "minimum": 1}}}
+      "type": "object",
+      "maxProperties": 800,
+      "description": "Wpisy czynnosci, ktorych nie ma w aktywnym pakiecie (po imporcie lub rollbacku). Zachowane z ID i powodem; wracaja do UI, jesli czynnosc wroci.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "at",
+          "reason",
+          "package_revision"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "done",
+              "skipped"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "enum": [
+              "removed_by_import",
+              "removed_by_rollback"
+            ]
+          },
+          "package_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
     },
     "day_phase": {
-      "type": "object", "maxProperties": 60,
+      "type": "object",
+      "maxProperties": 60,
       "description": "Recznie wybrany etap per dzien (day_id -> phase id). Brak = etap nieznany.",
-      "additionalProperties": {"type": "string", "maxLength": 48}
-    },
-    "ship_time_anchor": {
-      "type": ["object", "null"], "additionalProperties": false,
-      "required": ["ship_wall", "confirmed_epoch_ms"],
-      "properties": {"ship_wall": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"}, "confirmed_epoch_ms": {"type": "integer", "minimum": 0}},
-      "description": "Reczne potwierdzenie czasu statku. Wazne max 12 h od confirmed_epoch_ms, potem odliczanie znika."
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 48
+      }
     },
     "manual_deadlines": {
-      "type": "object", "maxProperties": 100,
-      "description": "Wczesniejsze terminy wpisane przez uzytkownika (np. all-aboard). deadline_id -> HH:MM. Skracaja cel, nigdy go nie wydluzaja.",
-      "additionalProperties": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"}
+      "type": "object",
+      "maxProperties": 100,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+      },
+      "description": "Recznie potwierdzony wczesniejszy termin dla terminu oficjalnego (deadline_id). NIE nadpisuje pierwotnego dowodu z pakietu; skraca bezpieczny cel.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time",
+          "basis",
+          "how",
+          "confirmed_at"
+        ],
+        "properties": {
+          "time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "basis": {
+            "enum": [
+              "zone",
+              "ship_manual"
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "how": {
+            "enum": [
+              "carrier_app",
+              "ticket",
+              "staff",
+              "signage",
+              "other"
+            ]
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
     },
-    "user_flags": {"type": "object", "maxProperties": 50, "additionalProperties": {"type": "boolean"}},
-    "readiness": {"type": "object", "maxProperties": 60, "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["checked", "at"], "properties": {"checked": {"type": "boolean"}, "at": {"type": "string", "format": "date-time"}}}, "description": "Tylko reczne potwierdzenie uzytkownika."},
+    "user_flags": {
+      "type": "object",
+      "maxProperties": 50,
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "readiness": {
+      "type": "object",
+      "maxProperties": 60,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked",
+          "at"
+        ],
+        "properties": {
+          "checked": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "description": "Tylko reczne potwierdzenie uzytkownika."
+    },
     "feedback": {
-      "type": "array", "maxItems": 500,
-      "items": {"type": "object", "additionalProperties": false, "required": ["id", "at", "kind", "text"], "properties": {
-        "id": {"type": "string", "pattern": "^[a-z0-9-]{6,40}$"}, "at": {"type": "string", "format": "date-time"},
-        "kind": {"enum": ["deviation", "logistics", "ergonomics", "plan_error", "other"]},
-        "day_id": {"type": "string", "maxLength": 48}, "activity_id": {"type": "string", "maxLength": 48},
-        "text": {"type": "string", "maxLength": 1000}}}
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{6,40}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "deviation",
+              "logistics",
+              "ergonomics",
+              "plan_error",
+              "other"
+            ]
+          },
+          "day_id": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "activity_id": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "plan_b_rule_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "program_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "decision_reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "outcome": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "enum": [
+                  "helped",
+                  "partly",
+                  "no_effect",
+                  "made_worse",
+                  "unknown"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
     },
     "import_history": {
-      "type": "array", "maxItems": 20,
-      "items": {"type": "object", "additionalProperties": false, "required": ["revision", "imported_at", "sha256"], "properties": {"revision": {"type": "integer"}, "imported_at": {"type": "string", "format": "date-time"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "revision",
+          "imported_at",
+          "sha256"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "imported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "action": {
+            "enum": [
+              "import",
+              "rollback"
+            ]
+          }
+        }
+      }
+    },
+    "time_anchors": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "^(ship|[A-Za-z_]+(/[A-Za-z_+\\-0-9]+){0,2})$"
+      },
+      "description": "Reczne potwierdzenie czasu: klucz 'ship' (czas statku) albo strefa IANA (czas lokalny, gdy zegar urzadzenia jest podejrzany). Wazne max 12 h; cofniecie zegara => kotwica niewazna.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "wall",
+          "confirmed_epoch_ms"
+        ],
+        "properties": {
+          "wall": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+          },
+          "confirmed_epoch_ms": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "live_signals": {
+      "type": "object",
+      "maxProperties": 30,
+      "propertyNames": {
+        "pattern": "^[a-z_]+(:[a-z][a-z0-9_-]{1,47})?$"
+      },
+      "description": "Sygnaly LIVE potwierdzone przez uzytkownika: 'road_blocked' lub 'road_blocked:src-id'. Brak wpisu = nieznane (nie 'brak problemu').",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "at"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "confirmed",
+              "denied"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "family_energy": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "at"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "ok"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "Jawny sygnal wpisany przez uzytkownika. Brak = nieznany."
+    },
+    "travel_estimates": {
+      "type": "object",
+      "maxProperties": 100,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "minutes",
+          "at"
+        ],
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "description": "Biezacy szacunek czasu przejazdu wpisany przez uzytkownika; ma pierwszenstwo przed route.est_minutes."
+    },
+    "active_program": {
+      "type": "object",
+      "maxProperties": 60,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+      },
+      "description": "Program wybrany recznie (day_id -> program_id). Rekomendacja Plan B != wybor."
     }
   }
 }

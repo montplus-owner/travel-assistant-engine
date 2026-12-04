@@ -2,68 +2,885 @@
   "schema_version": "1.0",
   "min_engine_version": "1.0.0",
   "trip_id": "demo-northport-2030",
-  "revision": 3,
+  "revision": 4,
   "generated_at": "2030-05-01T10:00:00Z",
-  "title": "DEMO: Northport i rejs Sea Demo (dane fikcyjne)",
+  "title": "DEMO: Northport i rejs Sea Demo (dane fikcyjne, draft 2)",
   "locale": "pl-PL",
   "home_timezone": "Europe/Warsaw",
   "stages": [
-    {"id": "st-prep", "context": "preparation", "label": "Przygotowanie", "time_basis": "none"},
-    {"id": "st-city", "context": "city", "label": "Miasto Northport", "time_basis": "zone", "timezone": "America/Chicago",
-      "phases": [{"id": "ph-hotel", "label": "Nocleg"}, {"id": "ph-out", "label": "W miescie"}, {"id": "ph-transfer", "label": "W drodze do portu"}]},
-    {"id": "st-terminal", "context": "port", "label": "Terminal portowy", "time_basis": "zone", "timezone": "America/Chicago"},
-    {"id": "st-ship", "context": "ship", "label": "Statek", "time_basis": "ship_manual",
-      "phases": [{"id": "ph-onboard", "label": "Na statku"}, {"id": "ph-ashore", "label": "Na ladzie"}]}
+    {
+      "id": "st-prep",
+      "context": "preparation",
+      "label": "Przygotowanie",
+      "time_basis": "none"
+    },
+    {
+      "id": "st-airport",
+      "context": "airport",
+      "label": "Lotnisko wylotu",
+      "time_basis": "zone",
+      "timezone": "Europe/Warsaw",
+      "phases": [
+        {
+          "id": "ph-home",
+          "label": "W drodze na lotnisko"
+        },
+        {
+          "id": "ph-gate",
+          "label": "Odprawiony"
+        }
+      ]
+    },
+    {
+      "id": "st-city",
+      "context": "city",
+      "label": "Miasto Northport",
+      "time_basis": "zone",
+      "timezone": "America/Chicago",
+      "phases": [
+        {
+          "id": "ph-hotel",
+          "label": "Nocleg"
+        },
+        {
+          "id": "ph-out",
+          "label": "W miescie"
+        },
+        {
+          "id": "ph-transfer",
+          "label": "W drodze do portu"
+        }
+      ]
+    },
+    {
+      "id": "st-terminal",
+      "context": "port",
+      "label": "Terminal portowy (czas portu)",
+      "time_basis": "zone",
+      "timezone": "America/Chicago"
+    },
+    {
+      "id": "st-ship",
+      "context": "ship",
+      "label": "Statek (czas statku)",
+      "time_basis": "ship_manual",
+      "phases": [
+        {
+          "id": "ph-onboard",
+          "label": "Na statku"
+        },
+        {
+          "id": "ph-ashore",
+          "label": "Na ladzie"
+        }
+      ]
+    }
   ],
   "days": [
-    {"id": "d1", "date": "2030-05-10", "title": "Dzien w Northport", "theme": "Spokojne tempo", "timezone": "America/Chicago", "stage_ids": ["st-city"], "hard_summary": "Wyjazd do portu wg celu planu, sloty wg armatora."},
-    {"id": "d2", "date": "2030-05-11", "title": "Zaokretowanie", "timezone": "America/Chicago", "stage_ids": ["st-city", "st-terminal", "st-ship"], "hard_summary": "Zaokretowanie przed oficjalnym terminem armatora."},
-    {"id": "d3", "date": "2030-05-12", "title": "Port Isla Demo", "timezone": "America/Cancun", "stage_ids": ["st-ship"], "hard_summary": "Powrot na statek przed all-aboard.", "note": "Inna strefa niz statek moze sie roznic - potwierdz czas statku recznie."}
+    {
+      "id": "d0",
+      "date": "2030-05-09",
+      "title": "Przelot do Northport",
+      "timezone": "Europe/Warsaw",
+      "stage_ids": [
+        "st-airport",
+        "st-city"
+      ],
+      "hard_summary": "Odprawa przed ostatecznym terminem stawienia sie; przylot w innej strefie czasowej."
+    },
+    {
+      "id": "d1",
+      "date": "2030-05-10",
+      "title": "Dzien w Northport",
+      "theme": "Spokojne tempo",
+      "timezone": "America/Chicago",
+      "stage_ids": [
+        "st-city"
+      ],
+      "hard_summary": "Powrot do noclegu wg celu planu."
+    },
+    {
+      "id": "d2",
+      "date": "2030-05-11",
+      "title": "Zaokretowanie",
+      "timezone": "America/Chicago",
+      "stage_ids": [
+        "st-city",
+        "st-terminal",
+        "st-ship"
+      ],
+      "hard_summary": "Zaokretowanie przed oficjalnym terminem armatora."
+    },
+    {
+      "id": "d3",
+      "date": "2030-05-12",
+      "title": "Port Isla Demo",
+      "timezone": "America/Cancun",
+      "stage_ids": [
+        "st-ship"
+      ],
+      "hard_summary": "Powrot na statek przed all-aboard (godzina nieznana: sprawdz).",
+      "note": "Czas statku moze sie roznic od czasu portu; potwierdz recznie."
+    },
+    {
+      "id": "d4",
+      "date": "2030-05-13",
+      "title": "Powrot do Northport",
+      "timezone": "America/Chicago",
+      "stage_ids": [
+        "st-city"
+      ],
+      "hard_summary": "Zejscie ze statku i drugi nocleg."
+    }
   ],
   "activities": [
-    {"id": "a-d1-breakfast", "day_id": "d1", "stage_id": "st-city", "order": 1, "title": "Sniadanie blisko noclegu", "priority": "OPTIONAL", "start": "08:00", "end": "09:00", "time_kind": "plan_target", "tags": ["food"]},
-    {"id": "a-d1-museum", "day_id": "d1", "stage_id": "st-city", "order": 2, "title": "Muzeum Portowe", "priority": "SOFT", "start": "10:00", "end": "12:00", "time_kind": "plan_target", "place_id": "pl-museum", "source_id": "src-museum", "evidence": "reported", "conditions": [{"type": "live_check", "label": "Sprawdz godziny otwarcia LIVE"}], "tags": ["attraction"]},
-    {"id": "a-d1-return", "day_id": "d1", "stage_id": "st-city", "order": 3, "title": "Wroc do noclegu i spakuj sie", "priority": "HARD", "start": "15:00", "time_kind": "plan_target", "deadline_id": "dl-d1-return", "depends_on": ["a-d1-museum"], "place_id": "pl-lodging", "tags": ["logistics"]},
-    {"id": "a-d2-transfer", "day_id": "d2", "stage_id": "st-city", "order": 1, "title": "Przejazd do terminalu", "priority": "HARD", "start": "10:30", "time_kind": "plan_target", "deadline_id": "dl-d2-leave", "place_id": "pl-terminal", "tags": ["transport"]},
-    {"id": "a-d2-checkin", "day_id": "d2", "stage_id": "st-terminal", "order": 2, "title": "Odprawa w terminalu", "priority": "HARD", "start": "12:00", "time_kind": "official", "deadline_id": "dl-d2-slot", "depends_on": ["a-d2-transfer"], "source_id": "src-cruise", "evidence": "verified"},
-    {"id": "a-d2-muster", "day_id": "d2", "stage_id": "st-ship", "order": 3, "title": "Zbiorka bezpieczenstwa", "priority": "HARD", "time_kind": "official", "source_id": "src-cruise", "depends_on": ["a-d2-checkin"], "tags": ["safety"]},
-    {"id": "a-d3-excursion", "day_id": "d3", "stage_id": "st-ship", "order": 1, "title": "Spacer po porcie", "priority": "SOFT", "start": "09:00", "end": "13:00", "time_kind": "plan_target", "conditions": [{"type": "phase_is", "phase": "ph-ashore"}, {"type": "remaining_min_at_least", "minutes": 120}], "tags": ["attraction"]},
-    {"id": "a-d3-return", "day_id": "d3", "stage_id": "st-ship", "order": 2, "title": "Wejscie na statek", "priority": "HARD", "time_kind": "plan_target", "deadline_id": "dl-d3-aboard", "tags": ["logistics"]}
+    {
+      "id": "a-d0-checkin",
+      "day_id": "d0",
+      "stage_id": "st-airport",
+      "order": 1,
+      "title": "Odprawa na lotnisku",
+      "priority": "HARD",
+      "time_kind": "official",
+      "deadline_id": "dl-d0-checkin",
+      "source_id": "src-flight",
+      "evidence": "verified",
+      "tags": [
+        "logistics"
+      ]
+    },
+    {
+      "id": "a-d0-flight",
+      "day_id": "d0",
+      "stage_id": "st-airport",
+      "order": 2,
+      "title": "Lot do Northport",
+      "priority": "HARD",
+      "date": "2030-05-09",
+      "start": "20:00",
+      "timezone": "Europe/Warsaw",
+      "end_date": "2030-05-09",
+      "end": "22:30",
+      "end_timezone": "America/Chicago",
+      "time_kind": "official",
+      "depends_on": [
+        "a-d0-checkin"
+      ],
+      "source_id": "src-flight",
+      "evidence": "verified",
+      "tags": [
+        "transport"
+      ]
+    },
+    {
+      "id": "a-d0-lodging",
+      "day_id": "d0",
+      "stage_id": "st-city",
+      "order": 3,
+      "title": "Dojazd do noclegu A",
+      "priority": "HARD",
+      "time_kind": "unknown",
+      "depends_on": [
+        "a-d0-flight"
+      ],
+      "place_id": "pl-lodging-a",
+      "tags": [
+        "logistics"
+      ]
+    },
+    {
+      "id": "a-d1-breakfast",
+      "day_id": "d1",
+      "stage_id": "st-city",
+      "order": 1,
+      "title": "Sniadanie blisko noclegu",
+      "priority": "OPTIONAL",
+      "start": "08:00",
+      "end": "09:00",
+      "time_kind": "plan_target",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": "a-d1-museum",
+      "day_id": "d1",
+      "stage_id": "st-city",
+      "order": 2,
+      "title": "Muzeum Portowe",
+      "priority": "SOFT",
+      "start": "10:00",
+      "end": "12:00",
+      "time_kind": "plan_target",
+      "place_id": "pl-museum",
+      "source_id": "src-museum",
+      "evidence": "reported",
+      "conditions": [
+        {
+          "type": "live_check",
+          "label": "Sprawdz godziny otwarcia LIVE"
+        }
+      ],
+      "tags": [
+        "attraction"
+      ],
+      "cost": {
+        "amount": 12,
+        "currency": "USD",
+        "kind": "estimate"
+      }
+    },
+    {
+      "id": "a-d1-return",
+      "day_id": "d1",
+      "stage_id": "st-city",
+      "order": 3,
+      "title": "Wroc do noclegu i spakuj sie",
+      "priority": "HARD",
+      "start": "15:00",
+      "time_kind": "plan_target",
+      "deadline_id": "dl-d1-return",
+      "place_id": "pl-lodging-a",
+      "tags": [
+        "logistics"
+      ],
+      "depends_on_settled": [
+        "a-d1-museum"
+      ]
+    },
+    {
+      "id": "a-d2-transfer",
+      "day_id": "d2",
+      "stage_id": "st-city",
+      "order": 1,
+      "title": "Przejazd do terminalu",
+      "priority": "HARD",
+      "start": "10:30",
+      "time_kind": "plan_target",
+      "deadline_id": "dl-d2-leave",
+      "place_id": "pl-terminal",
+      "tags": [
+        "transport"
+      ],
+      "requirements": [
+        {
+          "kind": "safety_equipment",
+          "text": "Sprawdz u przewoznika wymagane wyposazenie bezpieczenstwa przewozu (fikcyjny przyklad)."
+        }
+      ]
+    },
+    {
+      "id": "a-d2-checkin",
+      "day_id": "d2",
+      "stage_id": "st-terminal",
+      "order": 2,
+      "title": "Odprawa w terminalu",
+      "priority": "HARD",
+      "start": "12:00",
+      "time_kind": "official",
+      "deadline_id": "dl-d2-slot",
+      "depends_on": [
+        "a-d2-transfer"
+      ],
+      "source_id": "src-cruise",
+      "evidence": "verified"
+    },
+    {
+      "id": "a-d2-muster",
+      "day_id": "d2",
+      "stage_id": "st-ship",
+      "order": 3,
+      "title": "Zbiorka bezpieczenstwa",
+      "priority": "HARD",
+      "time_kind": "official",
+      "source_id": "src-cruise",
+      "depends_on": [
+        "a-d2-checkin"
+      ],
+      "tags": [
+        "safety"
+      ]
+    },
+    {
+      "id": "a-d3-excursion",
+      "day_id": "d3",
+      "stage_id": "st-ship",
+      "order": 1,
+      "title": "Spacer po porcie",
+      "priority": "SOFT",
+      "start": "09:00",
+      "end": "13:00",
+      "time_kind": "plan_target",
+      "conditions": [
+        {
+          "type": "phase_is",
+          "phase": "ph-ashore"
+        },
+        {
+          "type": "remaining_min_at_least",
+          "minutes": 120
+        }
+      ],
+      "tags": [
+        "attraction"
+      ]
+    },
+    {
+      "id": "a-d3-return",
+      "day_id": "d3",
+      "stage_id": "st-ship",
+      "order": 2,
+      "title": "Wejscie na statek",
+      "priority": "HARD",
+      "time_kind": "plan_target",
+      "deadline_id": "dl-d3-aboard",
+      "tags": [
+        "logistics"
+      ]
+    },
+    {
+      "id": "a-d1-alt-cafe",
+      "day_id": "d1",
+      "stage_id": "st-city",
+      "order": 2,
+      "title": "Kawiarnia blisko noclegu",
+      "priority": "OPTIONAL",
+      "start": "10:00",
+      "end": "11:30",
+      "time_kind": "plan_target",
+      "place_id": "pl-cafe",
+      "tags": [
+        "food"
+      ]
+    },
+    {
+      "id": "a-d1-alt-walk",
+      "day_id": "d1",
+      "stage_id": "st-city",
+      "order": 3,
+      "title": "Spacer po okolicy",
+      "priority": "OPTIONAL",
+      "start": "11:30",
+      "end": "13:00",
+      "time_kind": "plan_target",
+      "tags": [
+        "attraction"
+      ]
+    },
+    {
+      "id": "a-d4-lodging",
+      "day_id": "d4",
+      "stage_id": "st-city",
+      "order": 1,
+      "title": "Dojazd do noclegu B",
+      "priority": "HARD",
+      "time_kind": "unknown",
+      "place_id": "pl-lodging-b",
+      "tags": [
+        "logistics"
+      ]
+    }
   ],
   "deadlines": [
-    {"id": "dl-d1-return", "day_id": "d1", "label": "Cel rozpoczecia powrotu", "kind": "plan_target", "time": "15:00", "confirmed": false, "buffer_min": 30, "applies_in_phases": ["ph-out"], "stage_id": "st-city", "note": "To cel planu, nie termin urzedowy."},
-    {"id": "dl-d2-leave", "day_id": "d2", "label": "Cel wyjazdu do portu", "kind": "plan_target", "time": "10:30", "confirmed": false, "buffer_min": 45, "applies_in_phases": ["ph-hotel", "ph-out"], "stage_id": "st-city"},
-    {"id": "dl-d2-slot", "day_id": "d2", "label": "Poczatek slotu odprawy", "kind": "official", "time": "12:00", "confirmed": false, "stage_id": "st-terminal", "source_id": "src-cruise", "note": "Aktualny slot wg armatora ma pierwszenstwo."},
-    {"id": "dl-d3-aboard", "day_id": "d3", "label": "Cel wejscia na statek", "kind": "plan_target", "time": "15:00", "basis": "ship_manual", "confirmed": false, "buffer_min": 30, "applies_in_phases": ["ph-ashore"], "stage_id": "st-ship", "supersedes_on_earlier": true, "note": "Wpisany recznie wczesniejszy all-aboard skraca ten cel."}
+    {
+      "id": "dl-d0-checkin",
+      "day_id": "d0",
+      "label": "Odprawa: ostateczny termin stawienia sie",
+      "kind": "official",
+      "time_role": "final_arrival",
+      "window_start": "17:00",
+      "window_end": "18:15",
+      "time": "18:30",
+      "confirmed": true,
+      "source_id": "src-flight",
+      "confirmation": {
+        "how": "ticket",
+        "verified_on": "2030-04-30"
+      },
+      "stage_id": "st-airport"
+    },
+    {
+      "id": "dl-d0-leave",
+      "day_id": "d0",
+      "label": "Cel wyjscia na lotnisko",
+      "kind": "plan_target",
+      "time_role": "target",
+      "relates_to": "dl-d0-checkin",
+      "buffer_min": 90,
+      "stage_id": "st-airport",
+      "applies_in_phases": [
+        "ph-home"
+      ],
+      "note": "Czas wyliczany: ostateczny termin minus bufor (raz)."
+    },
+    {
+      "id": "dl-d1-return",
+      "day_id": "d1",
+      "label": "Cel rozpoczecia powrotu",
+      "kind": "plan_target",
+      "time_role": "target",
+      "time": "15:00",
+      "confirmed": false,
+      "applies_in_phases": [
+        "ph-out"
+      ],
+      "stage_id": "st-city",
+      "note": "Cel planu, nie termin urzedowy."
+    },
+    {
+      "id": "dl-d2-slot",
+      "day_id": "d2",
+      "label": "Poczatek slotu odprawy",
+      "kind": "official",
+      "time_role": "window_start",
+      "time": "12:00",
+      "confirmed": false,
+      "stage_id": "st-terminal",
+      "source_id": "src-cruise",
+      "note": "Niepotwierdzony; aktualny slot wg armatora ma pierwszenstwo."
+    },
+    {
+      "id": "dl-d2-leave",
+      "day_id": "d2",
+      "label": "Cel wyjazdu do portu",
+      "kind": "plan_target",
+      "time_role": "target",
+      "relates_to": "dl-d2-slot",
+      "buffer_min": 90,
+      "stage_id": "st-city",
+      "applies_in_phases": [
+        "ph-hotel",
+        "ph-out"
+      ]
+    },
+    {
+      "id": "dl-d3-allaboard",
+      "day_id": "d3",
+      "label": "All-aboard (godzina nieznana)",
+      "kind": "official",
+      "time_role": "final_arrival",
+      "confirmed": false,
+      "basis": "ship_manual",
+      "stage_id": "st-ship",
+      "note": "Godzina nieznana: sprawdz w aplikacji armatora, nie odliczamy."
+    },
+    {
+      "id": "dl-d3-aboard",
+      "day_id": "d3",
+      "label": "Cel wejscia na statek",
+      "kind": "plan_target",
+      "time_role": "target",
+      "relates_to": "dl-d3-allaboard",
+      "buffer_min": 30,
+      "time": "15:00",
+      "basis": "ship_manual",
+      "confirmed": false,
+      "stage_id": "st-ship",
+      "applies_in_phases": [
+        "ph-ashore"
+      ],
+      "note": "Cel planu, gdy all-aboard nieznany; reczny wczesniejszy all-aboard skraca go."
+    }
   ],
   "plan_b_rules": [
-    {"id": "pb-unknown", "trigger": "unknown_stage", "recommendation": {"decision": "Nie znasz etapu: dzialaj warunkowo, najpierw sprawdz termin krytyczny i wybierz etap recznie."}},
-    {"id": "pb-d1-weather", "day_id": "d1", "trigger": "weather", "priority": 60, "recommendation": {"decision": "Zostan blisko noclegu, odpusc muzeum.", "keep_activity_ids": ["a-d1-return"], "drop_activity_ids": ["a-d1-museum"], "protect_deadline_ids": ["dl-d1-return"]}},
-    {"id": "pb-d2-late", "day_id": "d2", "trigger": "time_short", "when": {"phase_in": ["ph-out", "ph-transfer"], "remaining_min_at_most": 60}, "priority": 90, "recommendation": {"decision": "Jedz do terminalu teraz, bez dodatkowych przystankow.", "protect_deadline_ids": ["dl-d2-slot"], "max_minutes_cap": 30, "action_link_id": "hub-rideshare"}},
-    {"id": "pb-d3-late", "day_id": "d3", "trigger": "time_short", "when": {"phase_in": ["ph-ashore"], "remaining_min_at_most": 60}, "priority": 95, "recommendation": {"decision": "Wracaj na statek teraz, odpusc reszte spaceru.", "drop_activity_ids": ["a-d3-excursion"], "protect_deadline_ids": ["dl-d3-aboard"], "action_link_id": "hub-port-map"}}
+    {
+      "id": "pb-unknown",
+      "trigger": "unknown_stage",
+      "recommendation": {
+        "decision": "Nie znasz etapu: dzialaj warunkowo, najpierw sprawdz termin krytyczny i wybierz etap recznie."
+      }
+    },
+    {
+      "id": "pb-d1-weather",
+      "day_id": "d1",
+      "trigger": "weather",
+      "priority": 60,
+      "recommendation": {
+        "decision": "Zostan blisko noclegu, odpusc muzeum.",
+        "keep_activity_ids": [
+          "a-d1-return"
+        ],
+        "drop_activity_ids": [
+          "a-d1-museum"
+        ],
+        "protect_deadline_ids": [
+          "dl-d1-return"
+        ]
+      }
+    },
+    {
+      "id": "pb-d1-energy",
+      "day_id": "d1",
+      "trigger": "family_energy",
+      "priority": 55,
+      "when": {
+        "family_energy_is": "low"
+      },
+      "recommendation": {
+        "decision": "Energia niska: przelacz na lokalny program alternatywny.",
+        "switch_to_program_id": "prog-d1-alt",
+        "protect_deadline_ids": [
+          "dl-d1-return"
+        ]
+      }
+    },
+    {
+      "id": "pb-d1-far",
+      "day_id": "d1",
+      "trigger": "travel_time",
+      "priority": 70,
+      "relative_to_deadline_id": "dl-d1-return",
+      "when": {
+        "route_id": "rt-d1-museum",
+        "travel_min_over": 75
+      },
+      "recommendation": {
+        "decision": "Dojazd do muzeum ponad 75 min: wybierz lokalny program alternatywny.",
+        "switch_to_program_id": "prog-d1-alt",
+        "protect_deadline_ids": [
+          "dl-d1-return"
+        ]
+      }
+    },
+    {
+      "id": "pb-d1-road",
+      "day_id": "d1",
+      "trigger": "live_signal",
+      "priority": 75,
+      "when": {
+        "live_signals": [
+          {
+            "signal": "road_blocked",
+            "source_id": "src-traffic"
+          }
+        ]
+      },
+      "recommendation": {
+        "decision": "Potwierdzona blokada drogi: lokalny program alternatywny.",
+        "switch_to_program_id": "prog-d1-alt",
+        "protect_deadline_ids": [
+          "dl-d1-return"
+        ]
+      }
+    },
+    {
+      "id": "pb-d2-late",
+      "day_id": "d2",
+      "trigger": "time_short",
+      "priority": 90,
+      "relative_to_deadline_id": "dl-d2-leave",
+      "when": {
+        "phase_in": [
+          "ph-out",
+          "ph-transfer"
+        ],
+        "remaining_min_at_most": 60
+      },
+      "recommendation": {
+        "decision": "Jedz do terminalu teraz, bez dodatkowych przystankow.",
+        "protect_deadline_ids": [
+          "dl-d2-slot"
+        ],
+        "max_minutes_cap": 30,
+        "action_link_id": "hub-rideshare"
+      }
+    },
+    {
+      "id": "pb-d3-late",
+      "day_id": "d3",
+      "trigger": "time_short",
+      "priority": 95,
+      "relative_to_deadline_id": "dl-d3-aboard",
+      "when": {
+        "phase_in": [
+          "ph-ashore"
+        ],
+        "remaining_min_at_most": 60
+      },
+      "recommendation": {
+        "decision": "Wracaj na statek teraz, odpusc reszte spaceru.",
+        "drop_activity_ids": [
+          "a-d3-excursion"
+        ],
+        "protect_deadline_ids": [
+          "dl-d3-aboard"
+        ],
+        "action_link_id": "hub-port-map"
+      }
+    }
   ],
   "places": [
-    {"id": "pl-lodging", "name": "Nocleg", "kind": "lodging", "local_address_slot": "lodging-main"},
-    {"id": "pl-museum", "name": "Muzeum Portowe (fikcyjne)", "kind": "attraction", "lat": 29.0, "lon": -90.0, "nav_query": "Port Museum Northport"},
-    {"id": "pl-terminal", "name": "Terminal Northport (fikcyjny)", "kind": "terminal", "lat": 29.1, "lon": -90.1}
+    {
+      "id": "pl-lodging-a",
+      "name": "Nocleg A",
+      "kind": "lodging",
+      "local_address_slot": "lodging-a",
+      "stay": {
+        "from": "2030-05-09",
+        "to": "2030-05-11"
+      }
+    },
+    {
+      "id": "pl-lodging-b",
+      "name": "Nocleg B",
+      "kind": "lodging",
+      "local_address_slot": "lodging-b",
+      "stay": {
+        "from": "2030-05-13",
+        "to": "2030-05-14"
+      }
+    },
+    {
+      "id": "pl-museum",
+      "name": "Muzeum Portowe (fikcyjne)",
+      "kind": "attraction",
+      "lat": 29.0,
+      "lon": -90.0,
+      "nav_query": "Port Museum Northport",
+      "hours": [
+        {
+          "weekdays": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "open": "10:00",
+          "close": "17:00"
+        }
+      ],
+      "hours_source_id": "src-museum"
+    },
+    {
+      "id": "pl-cafe",
+      "name": "Kawiarnia Demo (fikcyjna)",
+      "kind": "food",
+      "nav_query": "Cafe Demo Northport",
+      "price_hint": "ok. 10-15 USD na osobe (szacunek)",
+      "menu_url": "https://example.invalid/cafe-menu",
+      "note": "Menu tylko jako link, bez pobierania."
+    },
+    {
+      "id": "pl-terminal",
+      "name": "Terminal Northport (fikcyjny)",
+      "kind": "terminal",
+      "lat": 29.1,
+      "lon": -90.1
+    }
   ],
   "sources": [
-    {"id": "src-cruise", "label": "Instrukcja armatora (fikcyjna)", "url": "https://example.invalid/cruise-info", "verified_on": "2030-04-28", "evidence": "verified", "live": true, "max_age_days": 14},
-    {"id": "src-museum", "label": "Strona muzeum (fikcyjna)", "url": "https://example.invalid/museum", "verified_on": "2030-04-20", "evidence": "reported", "live": true, "max_age_days": 30},
-    {"id": "src-public", "label": "Publiczny numer pomocy (fikcyjny)", "evidence": "unverified"}
+    {
+      "id": "src-flight",
+      "label": "Dokumenty lotu (fikcyjne)",
+      "evidence": "verified",
+      "verified_on": "2030-04-30"
+    },
+    {
+      "id": "src-cruise",
+      "label": "Instrukcja armatora (fikcyjna)",
+      "url": "https://example.invalid/cruise-info",
+      "verified_on": "2030-04-28",
+      "evidence": "verified",
+      "live": true,
+      "max_age_days": 14
+    },
+    {
+      "id": "src-museum",
+      "label": "Strona muzeum (fikcyjna)",
+      "url": "https://example.invalid/museum",
+      "verified_on": "2030-04-20",
+      "evidence": "reported",
+      "live": true,
+      "max_age_days": 30
+    },
+    {
+      "id": "src-traffic",
+      "label": "Ruch drogowy (fikcyjny serwis)",
+      "url": "https://example.invalid/traffic",
+      "evidence": "unverified",
+      "live": true,
+      "max_age_days": 0
+    },
+    {
+      "id": "src-public",
+      "label": "Infolinia przewoznika (fikcyjna)",
+      "evidence": "unverified"
+    },
+    {
+      "id": "src-emergency",
+      "label": "Publiczny numer alarmowy (fikcyjne zrodlo)",
+      "evidence": "verified",
+      "verified_on": "2030-04-25"
+    }
   ],
   "hub_links": [
-    {"id": "hub-rideshare", "contexts": ["city", "airport", "emergency"], "label": "Aplikacja przewozu", "kind": "app", "url": "https://example.invalid/ride", "fallback_url": "https://example.invalid/ride-web", "requires_internet": true},
-    {"id": "hub-port-map", "contexts": ["port", "ship"], "label": "Mapa offline portu", "kind": "map", "url": "geo:29.1,-90.1", "requires_internet": false},
-    {"id": "hub-cruise-app", "contexts": ["ship", "port"], "label": "Aplikacja armatora", "kind": "app", "url": "https://example.invalid/cruise-app", "requires_internet": true}
+    {
+      "id": "hub-rideshare",
+      "contexts": [
+        "city",
+        "airport",
+        "emergency"
+      ],
+      "label": "Aplikacja przewozu",
+      "kind": "app",
+      "url": "https://example.invalid/ride",
+      "fallback_url": "https://example.invalid/ride-web",
+      "availability": "internet_required",
+      "manual_launch": "Jesli skrot nie dziala, otworz aplikacje z ekranu telefonu."
+    },
+    {
+      "id": "hub-port-map",
+      "contexts": [
+        "port",
+        "ship"
+      ],
+      "label": "Mapa offline portu",
+      "kind": "map",
+      "url": "geo:29.1,-90.1",
+      "availability": "works_offline",
+      "manual_launch": "Otworz aplikacje map offline i wyszukaj port."
+    },
+    {
+      "id": "hub-cruise-app",
+      "contexts": [
+        "ship",
+        "port"
+      ],
+      "label": "Aplikacja armatora",
+      "kind": "app",
+      "url": "https://example.invalid/cruise-app",
+      "availability": "local_wifi_only",
+      "manual_launch": "Polacz sie z Wi-Fi statku i otworz aplikacje armatora."
+    },
+    {
+      "id": "hub-carrier",
+      "contexts": [
+        "emergency",
+        "airport"
+      ],
+      "label": "Infolinia przewoznika",
+      "kind": "phone",
+      "url": "tel:+10000000000",
+      "availability": "unconfirmed",
+      "manual_launch": "Wybierz numer recznie z dokumentow."
+    }
   ],
   "emergency": [
-    {"id": "em-miss", "scenario": "miss_departure", "steps": ["Zadzwon do przewoznika pod numer z dokumentow.", "Zostan w porcie i szukaj pomocy lokalnego agenta."], "contacts": [{"label": "Infolinia (fikcyjna)", "tel": "tel:+10000000000", "source_id": "src-public"}]},
-    {"id": "em-nonet", "scenario": "no_internet", "steps": ["Uzyj lokalnej kopii planu i map offline.", "Poszukaj Wi-Fi w terminalu lub kawiarni."]}
+    {
+      "id": "em-miss",
+      "scenario": "miss_departure",
+      "steps": [
+        "Zadzwon do przewoznika pod numer z dokumentow.",
+        "Zostan w porcie i szukaj pomocy lokalnego agenta."
+      ],
+      "contacts": [
+        {
+          "label": "Infolinia (fikcyjna)",
+          "kind": "carrier",
+          "tel": "tel:+10000000000",
+          "source_id": "src-public"
+        }
+      ]
+    },
+    {
+      "id": "em-medical",
+      "scenario": "medical",
+      "steps": [
+        "Przy zagrozeniu zycia dzwon pod numer alarmowy.",
+        "Potem skontaktuj sie z assistance (dane polisy poza aplikacja)."
+      ],
+      "contacts": [
+        {
+          "label": "Numer alarmowy",
+          "kind": "emergency_services",
+          "tel": "tel:112",
+          "source_id": "src-emergency"
+        }
+      ]
+    },
+    {
+      "id": "em-nonet",
+      "scenario": "no_internet",
+      "steps": [
+        "Uzyj lokalnej kopii planu i map offline.",
+        "Poszukaj Wi-Fi w terminalu lub kawiarni."
+      ]
+    }
   ],
   "readiness": [
-    {"id": "rd-maps", "category": "offline_maps", "label": "Mapy miasta i portu pobrane offline", "how_to_verify": "Wlacz tryb samolotowy i otworz mape."},
-    {"id": "rd-airplane", "category": "airplane_mode_test", "label": "Test aplikacji w trybie samolotowym", "how_to_verify": "Uruchom PWA ponownie w trybie samolotowym."}
+    {
+      "id": "rd-maps",
+      "category": "offline_maps",
+      "label": "Mapy miasta i portu pobrane offline",
+      "how_to_verify": "Wlacz tryb samolotowy i otworz mape."
+    },
+    {
+      "id": "rd-airplane",
+      "category": "airplane_mode_test",
+      "label": "Test aplikacji w trybie samolotowym",
+      "how_to_verify": "Uruchom PWA ponownie w trybie samolotowym."
+    }
   ],
-  "feedback_export": {"kinds": ["deviation", "logistics", "ergonomics", "plan_error"], "include_gps": false}
+  "feedback_export": {
+    "kinds": [
+      "deviation",
+      "logistics",
+      "ergonomics",
+      "plan_error"
+    ],
+    "include_gps": false,
+    "plan_b_fields": true
+  },
+  "programs": [
+    {
+      "id": "prog-d1-main",
+      "day_id": "d1",
+      "label": "Program podstawowy",
+      "kind": "main",
+      "activity_ids": [
+        "a-d1-breakfast",
+        "a-d1-museum",
+        "a-d1-return"
+      ]
+    },
+    {
+      "id": "prog-d1-alt",
+      "day_id": "d1",
+      "label": "Lokalny program alternatywny",
+      "kind": "alternate",
+      "activity_ids": [
+        "a-d1-breakfast",
+        "a-d1-alt-cafe",
+        "a-d1-alt-walk",
+        "a-d1-return"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "rt-d1-museum",
+      "from_place_id": "pl-lodging-a",
+      "to_place_id": "pl-museum",
+      "mode": "transit",
+      "est_minutes": 40,
+      "est_kind": "estimate",
+      "cost": {
+        "amount": 8.5,
+        "currency": "USD",
+        "kind": "estimate"
+      },
+      "source_id": "src-traffic"
+    },
+    {
+      "id": "rt-d2-terminal",
+      "from_place_id": "pl-lodging-a",
+      "to_place_id": "pl-terminal",
+      "mode": "rideshare",
+      "est_kind": "unknown",
+      "note": "Brak szacunku: silnik nie wymysla czasu dojazdu."
+    }
+  ]
 }
