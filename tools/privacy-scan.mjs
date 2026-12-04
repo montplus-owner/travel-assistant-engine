@@ -8,19 +8,21 @@ import {join,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const OK_EMAIL=/(@users\.noreply\.github\.com$|^noreply@(anthropic|github)\.com$|@example\.(invalid|com|org)|@[\w.-]*\.invalid)$/i;
+// Built from fragments so this file does not match its own rule.
+const CHILD_RE=new RegExp('\\b('+['3[- ]?la'+'tek','3[- ]?year[- ]o'+'ld','car ?se'+'at','fote'+'lik\\w*','dzie'+'cko','dzie'+'cka','dzie'+'cku'].join('|')+')\\b','i');
 export const RULES=[
   {id:'email',test:l=>(l.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).some(e=>!OK_EMAIL.test(e))},
   {id:'long-digits',test:l=>/(?<![\w.:+-])\d{9,}(?![\w])/.test(l.replace(/tel:\+?\d+/g,''))},
   {id:'booking-code',test:l=>/\b(rezerwacj\w*|booking|reservation|confirmation|pnr|paszport\w*|passport|karta|card)\b\W{0,12}(no\.?|nr|number|numer|#)?\W{0,4}(?=[A-Z0-9-]*\d)[A-Z0-9-]{5,}\b/i.test(l)&&/\d/.test(l)},
   {id:'street-address',test:l=>/\b\d{1,5}\s+(?:[A-Z][a-z]+\.?\s+){1,3}(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ct|Way|Ln|Lane)\b/.test(l)||/\bul\.\s+[A-ZŁŚŻŹĆ][\w-]+\s+\d+/.test(l)},
   {id:'secret',test:l=>/(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|token)\s*[:=]\s*['"][^'"\s]{6,})/i.test(l)},
-  {id:'child-or-family-detail',test:l=>/\b(3[- ]?latek|3[- ]?year[- ]old|car ?seat|fotelik\w*|dziecko|dziecka|dziecku)\b/i.test(l)},
+  {id:'child-or-family-detail',test:l=>CHILD_RE.test(l)},
 ];
 const SKIP_DIR=new Set(['.git','node_modules']);
 const isText=buf=>!buf.subarray(0,4096).includes(0);
 export function listFiles(root){
   if(existsSync(join(root,'.git'))){
-    try{return execFileSync('git',['-C',root,'ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);}catch{}
+    try{return execFileSync('git',['-C',root,'ls-files','-z','--cached','--others','--exclude-standard'],{encoding:'utf8'}).split('\0').filter(Boolean);}catch{}
   }
   const out=[];(function walk(d){for(const n of readdirSync(d)){if(SKIP_DIR.has(n))continue;const p=join(d,n),s=statSync(p);if(s.isDirectory())walk(p);else out.push(relative(root,p));}})(root);return out;
 }

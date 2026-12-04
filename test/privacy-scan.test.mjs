@@ -12,8 +12,8 @@ const cases={
   'long-digits':'numer 12345'+'6789012',
   'booking-code':'Rezerwacja nr AB'+'12345',
   'street-address':'Hotel przy 123 '+'Palm Street',
-  secret:'password'+' = "hunter22xyz"',
-  'child-or-family-detail':'fotelik '+'dla malucha',
+  secret:'pass'+'word'+' = "hunter22xyz"',
+  'child-or-family-detail':'fote'+'lik dla malucha',
 };
 function withFile(content,fn){const d=mkdtempSync(join(tmpdir(),'ps-'));try{writeFileSync(join(d,'a.txt'),content);return fn(d);}finally{rmSync(d,{recursive:true,force:true});}}
 

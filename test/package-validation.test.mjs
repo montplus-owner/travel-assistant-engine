@@ -44,8 +44,8 @@ test('odrzuca niepoprawny JSON i za duzy plik',()=>{
   assert.equal(validatePackage(' '.repeat(2*1024*1024+1)).ok,false);
 });
 test('komunikaty bledow nie zawieraja tresci pakietu',()=>{
-  const secret='SEKRET-TRESC-XYZ';const r=run(p=>{p.activities[0].priority=secret;});
-  assert.equal(r.ok,false);assert.ok(!JSON.stringify(r.errors).includes(secret));
+  const marker='SEKRET-TRESC-XYZ';const r=run(p=>{p.activities[0].priority=marker;});
+  assert.equal(r.ok,false);assert.ok(!JSON.stringify(r.errors).includes(marker));
 });
 test('stan: przyklad poprawny, zle statusy odrzucone',()=>{
   const S=load('TRIP_STATE_SCHEMA.json');
