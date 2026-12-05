@@ -36,6 +36,8 @@ export function nowOn({basis,tz},nowMs,state,skewMs=0){
   if(Math.abs(skewMs)>SKEW_MAX_MS){return {instant:null,warnings:['device_clock_jumped']};}
   const anchors=state?.time_anchors||{};
   if(basis==='ship_manual'){
+    if(anchors.ship&&Number.isFinite(state?.ship_time_change_epoch_ms)&&anchors.ship.confirmed_epoch_ms<state.ship_time_change_epoch_ms)
+      return {instant:null,warnings:['ship_time_reconfirm_needed']}; // armator changed ship time after this anchor: it is void
     const r=anchorNow(anchors.ship,nowMs,null);
     if(r.instant!==undefined)return {instant:r.instant,warnings};
     warnings.push(!anchors.ship?'ship_time_unknown':r.invalid==='rolled_back'?'device_clock_rolled_back':'ship_time_expired');
