@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/travel-assistant/trip-feedback-1.0.json",
+  "title": "TRIP_FEEDBACK 1.0 (PROPOSED) - eksport obserwacji dla Travel Architect",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "feedback_version",
+    "trip_id",
+    "package_revision",
+    "exported_at",
+    "entries"
+  ],
+  "properties": {
+    "feedback_version": {
+      "const": "1.0"
+    },
+    "trip_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+    },
+    "package_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{6,40}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "deviation",
+              "logistics",
+              "ergonomics",
+              "plan_error",
+              "other"
+            ]
+          },
+          "day_id": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "activity_id": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "plan_b_rule_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "program_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$"
+          },
+          "decision_reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "outcome": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "enum": [
+                  "helped",
+                  "partly",
+                  "no_effect",
+                  "made_worse",
+                  "unknown"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

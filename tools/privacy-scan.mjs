@@ -12,7 +12,7 @@ const OK_EMAIL=/(@users\.noreply\.github\.com$|^noreply@(anthropic|github)\.com$
 const CHILD_RE=new RegExp('\\b('+['3[- ]?la'+'tek','3[- ]?year[- ]o'+'ld','car ?se'+'at','fote'+'lik\\w*','dzie'+'cko','dzie'+'cka','dzie'+'cku'].join('|')+')\\b','i');
 export const RULES=[
   {id:'email',test:l=>(l.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).some(e=>!OK_EMAIL.test(e))},
-  {id:'long-digits',test:l=>/(?<![\w.:+-])\d{9,}(?![\w])/.test(l.replace(/tel:\+?\d+/g,''))},
+  {id:'long-digits',test:l=>/(?<![\w.:+-])\d{9,}(?![\w])/.test(l.replace(/tel:\+?\d+/g,'').replace(/\b[0-9a-f]{64}\b/gi,'').replace(/"\w*_ms"\s*:\s*\d+/g,''))},
   {id:'booking-code',test:l=>/\b(rezerwacj\w*|booking|reservation|confirmation|pnr|paszport\w*|passport|karta|card)\b\W{0,12}(no\.?|nr|number|numer|#)?\W{0,4}(?=[A-Z0-9-]*\d)[A-Z0-9-]{5,}\b/i.test(l)&&/\d/.test(l)},
   {id:'street-address',test:l=>/\b\d{1,5}\s+(?:[A-Z][a-z]+\.?\s+){1,3}(?:St|Street|Ave|Avenue|Blvd|Boulevard|Rd|Road|Dr|Drive|Ct|Way|Ln|Lane)\b/.test(l)||/\bul\.\s+[A-ZŁŚŻŹĆ][\w-]+\s+\d+/.test(l)},
   {id:'secret',test:l=>/(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|passwd|secret|token)\s*[:=]\s*['"][^'"\s]{6,})/i.test(l)},
