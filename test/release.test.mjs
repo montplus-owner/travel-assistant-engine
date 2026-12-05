@@ -14,6 +14,7 @@ test('build wydania: tylko biala lista, hashe i SRI poprawne; weryfikator przech
 test('weryfikator wykrywa: zmieniony plik, dodatkowy plik, zdjete SRI, skipWaiting, e-mail',()=>{
   const mk=()=>{const d=join(mkdtempSync(join(tmpdir(),'rel-')),'dist');buildRelease(d);return d;};
   let d=mk();writeFileSync(join(d,'app/dom.js'),readFileSync(join(d,'app/dom.js'),'utf8')+'\n//x');assert.ok(verifyRelease(d).some(e=>/hash/.test(e)));
+  d=mk();{const mp=join(d,'release-manifest.json');const mm=JSON.parse(readFileSync(mp,'utf8'));delete mm.files['app/dom.js'];writeFileSync(mp,JSON.stringify(mm));writeFileSync(join(d,'app/dom.js'),'throw 1;');assert.ok(verifyRelease(d).some(e=>/brak sumy/.test(e)));}
   d=mk();writeFileSync(join(d,'app/extra.js'),'1');assert.ok(verifyRelease(d).some(e=>/spoza listy/.test(e)));
   d=mk();writeFileSync(join(d,'app/index.html'),readFileSync(join(d,'app/index.html'),'utf8').replace(/ integrity="[^"]+"/,''));assert.ok(verifyRelease(d).some(e=>/SRI|hash/.test(e)));
   d=mk();writeFileSync(join(d,'README.md'),'kontakt a'+'@'+'b.pl');assert.ok(verifyRelease(d).some(e=>/e-mail|hash/.test(e)));

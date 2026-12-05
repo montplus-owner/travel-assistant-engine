@@ -11,6 +11,9 @@ export function verifyRelease(dir){
   const expect=new Set([...WHITELIST,'index.html','README.md','release-manifest.json']);
   for(const f of all)if(!expect.has(f))errors.push('plik spoza listy: '+f);
   for(const f of expect)if(!all.includes(f))errors.push('brak pliku: '+f);
+  const hashed=new Set(Object.keys(m.files||{}));
+  for(const f of expect)if(f!=='release-manifest.json'&&!hashed.has(f))errors.push('brak sumy w manifescie: '+f);
+  for(const f of hashed)if(!expect.has(f)||f==='release-manifest.json')errors.push('nadmiarowy wpis w manifescie: '+f);
   for(const [f,h] of Object.entries(m.files)){try{if(createHash('sha256').update(readFileSync(join(dir,f))).digest('hex')!==h)errors.push('hash sie nie zgadza: '+f);}catch{errors.push('nie mozna odczytac '+f);}}
   const sri=b=>'sha384-'+createHash('sha384').update(b).digest('base64');
   const boot=readFileSync(join(dir,'app/boot.js'));const html=readFileSync(join(dir,'app/index.html'),'utf8');
