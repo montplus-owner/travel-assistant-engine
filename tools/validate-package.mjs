@@ -1,13 +1,11 @@
 // TRIP_PACKAGE validation: size -> JSON -> forbidden keys -> version gates -> schema -> semantics -> privacy heuristics.
 // Returns {ok, errors}. Error messages carry structural ids and field names, never package free text.
-import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
 import {validate} from './schema-lite.mjs';
 import {isValidZone,isRealDate,wallToEpoch} from '../src/tz.mjs';
 export const MAX_BYTES=2*1024*1024;
 export const ENGINE_VERSION='1.0.0';
 const BAD=new Set(['__proto__','constructor','prototype']);
-const SCHEMA=JSON.parse(readFileSync(new URL('../contract/TRIP_PACKAGE_SCHEMA.json',import.meta.url),'utf8'));
+import {PACKAGE_SCHEMA as SCHEMA} from './schemas.mjs';
 const cmpVer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]<y[i]?-1:1;return 0;};
 const hm=s=>{const m=/^(\d\d):(\d\d)$/.exec(s||'');return m?+m[1]*60+ +m[2]:null;};
 
@@ -238,7 +236,11 @@ export function validatePackage(raw,{engineVersion=ENGINE_VERSION}={}){
   errors.push(...semanticErrors(pkg),...privacyHeuristics(pkg));
   return {ok:errors.length===0,errors,package:errors.length?undefined:pkg};
 }
-if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const r=validatePackage(readFileSync(process.argv[2]));
-  console.log(r.ok?'OK':'FAIL:\n - '+r.errors.join('\n - '));process.exit(r.ok?0:1);
+if(typeof process!=='undefined'&&process.argv?.[1]){
+  const {fileURLToPath}=await import('node:url');
+  if(process.argv[1]===fileURLToPath(import.meta.url)){
+    const {readFileSync}=await import('node:fs');
+    const r=validatePackage(readFileSync(process.argv[2]));
+    console.log(r.ok?'OK':'FAIL:\n - '+r.errors.join('\n - '));process.exit(r.ok?0:1);
+  }
 }

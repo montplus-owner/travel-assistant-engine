@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>Travel Assistant</title>
+</head>
+<body>
+<header id="top"><h1 id="title">Travel Assistant</h1><button id="sosBtn" type="button" class="sos">Awaria</button></header>
+<div id="banners" role="status"></div>
+<main id="view" tabindex="-1"><p>Ladowanie...</p></main>
+<nav id="nav" aria-label="Glowna nawigacja"></nav>
+<script src="boot.js"></script>
+</body>
+</html>

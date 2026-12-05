@@ -6,6 +6,8 @@
   "description": "Travel Assistant PWA engine. Fictional demo data only.",
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "gen": "node scripts/gen-schemas.mjs",
+    "e2e": "node e2e/run.mjs",
     "privacy": "node tools/privacy-scan.mjs .",
     "check": "npm run privacy && npm test"
   },

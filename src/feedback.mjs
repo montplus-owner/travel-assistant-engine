@@ -1,8 +1,7 @@
 // Feedback export: user-controlled, no telemetry, no GPS. The caller shows `entries` to the user,
 // who may edit or exclude entries before the file is written. Nothing is sent anywhere.
 import {validate} from '../tools/schema-lite.mjs';
-import {readFileSync} from 'node:fs';
-const S=JSON.parse(readFileSync(new URL('../contract/TRIP_FEEDBACK_SCHEMA.json',import.meta.url),'utf8'));
+import {FEEDBACK_SCHEMA as S} from '../tools/schemas.mjs';
 const COORD=/-?\d{1,3}\.\d{4,}\s*[,;]\s*-?\d{1,3}\.\d{4,}/;
 export function buildFeedbackExport(state,{exclude=[],edits={},kinds,exportedAt=new Date().toISOString()}={}){
   const entries=(state.feedback||[]).filter(f=>!exclude.includes(f.id)&&(!kinds||kinds.includes(f.kind))).map(f=>{
