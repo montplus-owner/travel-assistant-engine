@@ -8,11 +8,13 @@ import {resolve,extname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 const require=createRequire(import.meta.url);
 const {chromium}=require('playwright');
-const ROOT=resolve(new URL('..',import.meta.url).pathname);
+const REPO=resolve(new URL('..',import.meta.url).pathname);
+const ROOT=process.env.E2E_ROOT?resolve(process.env.E2E_ROOT):REPO; // E2E_ROOT=dist tests the release build
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 let swVersion='0.1.0-mvp1';const hits=[];
+const PREFIX=process.env.E2E_PREFIX||''; // e.g. /travel-assistant-pwa: proves the app works under a project-page subpath
 const server=http.createServer((req,res)=>{
-  const u=new URL(req.url,'http://x');hits.push(u.pathname);
+  const u=new URL(req.url,'http://x');if(PREFIX){if(!u.pathname.startsWith(PREFIX+'/')){res.writeHead(404);return res.end('nf');}u.pathname=u.pathname.slice(PREFIX.length);}hits.push(u.pathname);
   let p=resolve(ROOT,'.'+decodeURIComponent(u.pathname));if(u.pathname.endsWith('/'))p=join(p,'index.html');
   if(!p.startsWith(ROOT)||!existsSync(p)||/\.git|node_modules|e2e|test/.test(u.pathname)&&!u.pathname.startsWith('/app')&&!u.pathname.startsWith('/src')&&!u.pathname.startsWith('/tools')&&!u.pathname.startsWith('/contract')){res.writeHead(404);return res.end('nf');}
   let body=readFileSync(p);
@@ -20,9 +22,9 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,{'content-type':MIME[extname(p)]||'application/octet-stream','cache-control':'no-store'});res.end(body);
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const BASE=`http://localhost:${server.address().port}/app/index.html`;
+const BASE=`http://localhost:${server.address().port}${PREFIX}/app/index.html`;
 const tmp=mkdtempSync(join(tmpdir(),'ta-e2e-'));
-const pkg=JSON.parse(readFileSync(resolve(ROOT,'contract/TRIP_PACKAGE_EXAMPLE.json'),'utf8'));
+const pkg=JSON.parse(readFileSync(resolve(REPO,'contract/TRIP_PACKAGE_EXAMPLE.json'),'utf8'));
 const file=(name,obj)=>{const f=join(tmp,name);writeFileSync(f,typeof obj==='string'?obj:JSON.stringify(obj));return f;};
 const F={rev5:file('rev5.json',pkg),
   rev6:file('rev6.json',{...pkg,revision:6,title:'DEMO v6 (zaktualizowany)',activities:[...pkg.activities,{id:'a-d1-new',day_id:'d1',stage_id:'st-city',order:9,title:'Nowa czynnosc v6',priority:'OPTIONAL',time_kind:'plan_target'}]}),
