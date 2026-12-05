@@ -5,7 +5,8 @@ import {migrateState} from '../src/migrate.mjs';
 import {commitPackage,rollbackPackage,loadActive,sha256} from '../src/store.mjs';
 import {load,clone} from './helpers.mjs';
 
-const rev4=load('TRIP_PACKAGE_EXAMPLE.json');
+const ex=load('TRIP_PACKAGE_EXAMPLE.json');
+const rev4=(()=>{const p=clone(ex);p.revision=4;return p;})();
 const rev3=(()=>{const p=clone(rev4);p.revision=3;
   p.activities=p.activities.filter(a=>!['a-d1-alt-cafe','a-d1-alt-walk'].includes(a.id));
   p.programs=[];
@@ -19,16 +20,16 @@ class Mem{constructor(){this.m=new Map();this.sets=0;this.failAt=null;}
   removeItem(k){this.m.delete(k);}}
 
 test('przykladowy stan jest poprawny wzgledem schematu i pakietu',()=>{
-  const r=validateState(load('TRIP_STATE_EXAMPLE.json'),rev4);assert.deepEqual(r.errors,[]);
+  const r=validateState(load('TRIP_STATE_EXAMPLE.json'),ex);assert.deepEqual(r.errors,[]);
 });
 test('stan: bledy semantyczne wzgledem pakietu',()=>{
   const st=load('TRIP_STATE_EXAMPLE.json');
-  const bad=(mut,re)=>{const s=clone(st);mut(s);const r=validateState(s,rev4);assert.equal(r.ok,false);assert.ok(r.errors.some(e=>re.test(e)),r.errors.join('|'));};
+  const bad=(mut,re)=>{const s=clone(st);mut(s);const r=validateState(s,ex);assert.equal(r.ok,false);assert.ok(r.errors.some(e=>re.test(e)),r.errors.join('|'));};
   bad(s=>{s.activities['nie-ma']={status:'done',at:'2030-05-10T15:00:00Z'};},/spoza pakietu/);
-  bad(s=>{s.orphaned['a-d1-museum']={status:'done',at:'2030-05-10T15:00:00Z',reason:'removed_by_import',package_revision:3};},/orphaned/);
+  bad(s=>{s.orphaned['a-d1-museum']={status:'done',at:'2030-05-10T15:00:00Z',orphan_reason:'removed_by_import',package_revision:3};},/orphaned/);
   bad(s=>{s.manual_deadlines['dl-d1-return']={time:'10:00',basis:'zone',how:'staff',confirmed_at:'2030-05-10T15:00:00Z'};},/official/);
   bad(s=>{s.travel_estimates['rt-nie-ma']={minutes:5,at:'2030-05-10T15:00:00Z'};},/trasa/);
-  bad(s=>{s.active_program.d2='prog-d1-alt';},/active_program/);
+  bad(s=>{s.active_program.d2={program_id:'prog-d1-alt',rev:1};},/active_program/);
   bad(s=>{s.package_revision=9;},/nowszej/);
   bad(s=>{s.trip_id='inna-podroz';},/trip_id/);
 });
@@ -53,7 +54,7 @@ function act(p,id){return p.activities.find(a=>a.id===id);}
 test('migracja: usunieta czynnosc trafia do orphaned z ID i powodem, wraca po przywroceniu',()=>{
   const st=baseState({package_revision:4,activities:{'a-d1-alt-cafe':{status:'done',at:'2030-05-10T10:00:00Z'},'a-d1-museum':{status:'done',at:'2030-05-10T11:00:00Z'}}});
   const a=migrateState(st,rev3,{action:'import',now:'2030-05-10T16:00:00Z'});
-  assert.deepEqual(a.state.orphaned['a-d1-alt-cafe'],{status:'done',at:'2030-05-10T10:00:00Z',reason:'removed_by_import',package_revision:3});
+  assert.deepEqual(a.state.orphaned['a-d1-alt-cafe'],{status:'done',at:'2030-05-10T10:00:00Z',orphan_reason:'removed_by_import',package_revision:3});
   assert.equal(a.state.activities['a-d1-alt-cafe'],undefined);assert.deepEqual(a.report.orphaned,['a-d1-alt-cafe']);
   const b=migrateState(a.state,rev4,{action:'import'});
   assert.equal(b.state.activities['a-d1-alt-cafe'].status,'done');assert.equal(b.state.orphaned['a-d1-alt-cafe'],undefined);assert.deepEqual(b.report.restored,['a-d1-alt-cafe']);
@@ -72,7 +73,7 @@ test('migracja: replaces daje tylko sugestie transferu, nie przenosi statusu',()
   assert.equal(state.activities['a-d1-museum'],undefined);assert.ok(state.orphaned['a-stare']);
 });
 test('migracja: aktywny program znikajacy z pakietu jest czyszczony i zglaszany',()=>{
-  const st=baseState({package_revision:4,active_program:{d1:'prog-d1-alt'}});
+  const st=baseState({package_revision:4,active_program:{d1:{program_id:'prog-d1-alt',rev:1}}});
   const {state,report}=migrateState(st,rev3,{action:'rollback'});
   assert.equal(state.active_program.d1,undefined);assert.deepEqual(report.dropped_programs,['d1']);
 });
@@ -90,14 +91,14 @@ test('rollback zachowuje biezacy stan: postep po imporcie nie jest cofany',async
   // uzytkownik wykonuje czynnosci PO imporcie rev4: jedna z rev3, jedna dodana w rev4
   const cur=await loadActive(s,rev4.trip_id);const st=clone(cur.state);
   st.activities['a-d1-breakfast']={status:'done',at:'2030-05-10T14:00:00Z'};st.activities['a-d1-alt-cafe']={status:'done',at:'2030-05-10T15:00:00Z'};
-  st.active_program={d1:'prog-d1-alt'};
+  st.active_program={d1:{program_id:'prog-d1-alt',rev:1}};
   s.setItem(`ta:${rev4.trip_id}:state:${cur.sha.slice(0,12)}-2`,JSON.stringify(st)); // zapis stanu biezacego (UI)
   const rb=await rollbackPackage(s,rev4.trip_id,{now:'2030-05-10T16:00:00Z'});
   const after=await loadActive(s,rev4.trip_id);
   assert.equal(after.package.revision,3);
   assert.equal(after.state.activities['a-d1-breakfast'].status,'done');           // postep zachowany
   assert.equal(after.state.activities['a-d1-alt-cafe'],undefined);                 // nie istnieje w rev3
-  assert.deepEqual(after.state.orphaned['a-d1-alt-cafe'],{status:'done',at:'2030-05-10T15:00:00Z',reason:'removed_by_rollback',package_revision:3});
+  assert.deepEqual(after.state.orphaned['a-d1-alt-cafe'],{status:'done',at:'2030-05-10T15:00:00Z',orphan_reason:'removed_by_rollback',package_revision:3});
   assert.equal(after.state.active_program.d1,undefined);
   assert.equal(after.state.import_history.at(-1).action,'rollback');
   assert.deepEqual(rb.report.orphaned,['a-d1-alt-cafe']);

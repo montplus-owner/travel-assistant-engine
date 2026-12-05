@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/travel-assistant/trip-package-1.0.json",
-  "title": "TRIP_PACKAGE 1.0 (PROPOSED, draft 2)",
+  "title": "TRIP_PACKAGE 1.0 (PROPOSED, draft 3)",
   "description": "Prywatny, deklaratywny pakiet podrozy. Zadnego kodu, HTML ani sekretow. Czasy to czas scienny (HH:MM) w strefie dnia, nie epoch. Planowane != potwierdzone: kazdy termin ma 'kind' i 'confirmed'.",
   "type": "object",
   "additionalProperties": false,
@@ -137,6 +137,40 @@
       "items": {
         "$ref": "#/$defs/route"
       }
+    },
+    "signal_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Maksymalny wiek sygnalow stanu w minutach. Starsze wracaja do UNKNOWN. Domyslnie: live 60, trasa 30, energia 180, kontrola 120.",
+      "properties": {
+        "live_signal_max_age_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "travel_estimate_max_age_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "family_energy_max_age_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "check_max_age_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/check"
+      }
     }
   },
   "$defs": {
@@ -238,6 +272,11 @@
               }
             }
           }
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "Kod kraju ISO 3166-1 alpha-2 (zakres numerow alarmowych)."
         }
       }
     },
@@ -430,12 +469,25 @@
               },
               "text": {
                 "$ref": "#/$defs/text"
+              },
+              "check_id": {
+                "$ref": "#/$defs/id",
+                "description": "Kontrola (checks[]) rozstrzygajaca spelnienie wymagania."
+              },
+              "blocking": {
+                "type": "boolean",
+                "default": false,
+                "description": "true = wymaganie rozstrzyga dopuszczalnosc (np. wyposazenie bezpieczenstwa). Wymaga check_id. Opis tekstowy nigdy nie czyni czynnosci gotowa."
               }
             }
           }
         },
         "cost": {
           "$ref": "#/$defs/money"
+        },
+        "route_id": {
+          "$ref": "#/$defs/id",
+          "description": "Trasa czynnosci transportowej: poczatek, cel, srodek i szacunek bez powielania w opisie."
         }
       }
     },
@@ -472,6 +524,19 @@
         },
         "source_id": {
           "$ref": "#/$defs/id"
+        },
+        "deadline_id": {
+          "$ref": "#/$defs/id",
+          "description": "Dla remaining_min_at_least: termin, wzgledem ktorego liczony jest pozostaly czas (domyslnie deadline_id czynnosci)."
+        },
+        "check_id": {
+          "$ref": "#/$defs/id",
+          "description": "Dla live_check: id kontroli (checks[]), wynik z state.check_results."
+        },
+        "max_age_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
         }
       }
     },
@@ -586,6 +651,18 @@
         },
         "evidence": {
           "$ref": "#/$defs/evidence"
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Wersja znaczenia obiektu; zmiana uniewaznia powiazane potwierdzenia w stanie."
+        },
+        "warn_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 600,
+          "default": 60,
+          "description": "Prog ostrzegawczy (min do celu), osobny od buffer_min. Bufor to czas potrzebny na dotarcie i jest odejmowany raz; prog tylko zmienia poziom alertu."
         }
       }
     },
@@ -668,6 +745,19 @@
                   },
                   "source_id": {
                     "$ref": "#/$defs/id"
+                  },
+                  "scope": {
+                    "enum": [
+                      "day",
+                      "stage",
+                      "route"
+                    ],
+                    "default": "day"
+                  },
+                  "max_age_min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440
                   }
                 }
               },
@@ -681,6 +771,11 @@
               "minimum": 0,
               "maximum": 1440,
               "description": "Porownywane z szacunkiem trasy (route.est_minutes) albo wpisanym w stanie."
+            },
+            "accept_planning_estimate": {
+              "type": "boolean",
+              "default": false,
+              "description": "false: szacunek trasy z pakietu NIE jest biezacym wynikiem LIVE (potrzebny swiezy wpis w stanie)."
             }
           }
         },
@@ -738,6 +833,14 @@
         "relative_to_deadline_id": {
           "$ref": "#/$defs/id",
           "description": "Termin, wzgledem ktorego liczony jest pozostaly czas (domyslnie najblizszy aktywny)."
+        },
+        "rank_class": {
+          "enum": [
+            "safety",
+            "normal"
+          ],
+          "default": "normal",
+          "description": "safety zawsze przed normal, niezaleznie od priority."
         }
       }
     },
@@ -1001,6 +1104,30 @@
               }
             }
           }
+        },
+        "applies_to": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Zakres obowiazywania procedury i kontaktow. Kontakty emergency_services wymagaja zakresu; numer nie jest uniwersalny w pakiecie wielokrajowym.",
+          "properties": {
+            "stage_ids": {
+              "type": "array",
+              "maxItems": 10,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "country_codes": {
+              "type": "array",
+              "maxItems": 10,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          }
         }
       }
     },
@@ -1075,7 +1202,8 @@
       "required": [
         "amount",
         "currency",
-        "kind"
+        "kind",
+        "basis"
       ],
       "properties": {
         "amount": {
@@ -1092,6 +1220,19 @@
             "estimate",
             "confirmed"
           ]
+        },
+        "basis": {
+          "enum": [
+            "per_person",
+            "per_family",
+            "per_ride",
+            "per_item",
+            "per_trip",
+            "other"
+          ]
+        },
+        "basis_note": {
+          "$ref": "#/$defs/text"
         }
       }
     },
@@ -1162,6 +1303,11 @@
         },
         "note": {
           "$ref": "#/$defs/text"
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Wersja znaczenia obiektu; zmiana uniewaznia powiazane potwierdzenia w stanie."
         }
       }
     },
@@ -1199,6 +1345,44 @@
           "items": {
             "$ref": "#/$defs/id"
           }
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Wersja znaczenia obiektu; zmiana uniewaznia powiazane potwierdzenia w stanie."
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "enum": [
+            "requirement",
+            "live"
+          ]
+        },
+        "max_age_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Zwieksz, gdy zmienia sie znaczenie kontroli: stare potwierdzenia w stanie traca wowczas wazność."
         }
       }
     }
