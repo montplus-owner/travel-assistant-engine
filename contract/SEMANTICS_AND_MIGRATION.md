@@ -38,7 +38,7 @@ Cztery stany:
 - `depends_on`: wymaga statusu `done`. `skipped` NIE spelnia.
 - `depends_on_settled`: spelnione przez `done` lub `skipped`; dozwolone wylacznie dla poprzednikow nie-HARD (pominiecie obowiazkowej czynnosci nie odblokowuje niczego).
 - `order` to tylko kolejnosc wyswietlania, nie zaleznosc.
-- Warunki czynnosci maja trzy wyniki: spelniony / niespelniony / nieznany. Niespelniony => czynnosc nie jest rekomendowana jako gotowa. Nieznany (np. `live_check`, nieznana faza) => Next Action zwraca "do sprawdzenia" z lista warunkow, nie "gotowe". Parametry wymagane przez typ warunku sa sprawdzane walidatorem.
+- Warunki czynnosci maja trzy wyniki: spelniony / niespelniony / nieznany. Niespelniony => czynnosc nie jest rekomendowana jako gotowa. `live_check` rozstrzyga tylko jawny `state.user_flags[flag]` (brak wpisu = nieznany). Nieznany (np. `live_check` bez flagi, nieznana faza) => Next Action zwraca "do sprawdzenia" z lista warunkow, nie "gotowe". Parametry wymagane przez typ warunku sa sprawdzane walidatorem.
 - Kolejnosc Next Action: najpierw termin krytyczny w oknie ostrzegawczym (z podpowiedzia Plan B), potem pierwsza czynnosc z spelnionymi zaleznosciami i warunkami; pierwsza nieodhaczona pozycja nie jest dowodem stanu.
 
 ## 6. Plan B (deklaratywny, ograniczony)
