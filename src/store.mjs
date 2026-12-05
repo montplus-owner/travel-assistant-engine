@@ -45,3 +45,18 @@ export async function rollbackPackage(storage,tripId,{now}={}){
   if(!prevText||await sha256(prevText)!==ptr.previous.sha)throw new Error('poprzednia kopia uszkodzona');
   return commitPackage(storage,JSON.parse(prevText),prevText,cur.state,{action:'rollback',prevPkg:cur.package,now});
 }
+
+/** Persist the CURRENT state (progress) of the active package. Single key write; validated first by the caller. */
+export function saveState(storage,tripId,state){
+  const ptr=JSON.parse(read(storage,K.active(tripId))||'null');if(!ptr)throw new Error('brak aktywnej podrozy');
+  storage.setItem(K.state(tripId,ptr.current.state_id),JSON.stringify(state));
+}
+/** Trip ids known to this storage (by active pointers). */
+export function listTrips(storage){
+  const out=[];for(let i=0;i<(storage.length??0);i++){const k=storage.key(i);const m=/^ta:(.+):active$/.exec(k||'');if(m)out.push(m[1]);}
+  return out.sort();
+}
+/** Is there a previous generation to roll back to? */
+export function hasPrevious(storage,tripId){
+  try{const p=JSON.parse(read(storage,K.active(tripId))||'null');return !!p?.previous;}catch{return false;}
+}

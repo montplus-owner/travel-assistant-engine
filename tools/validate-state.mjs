@@ -1,8 +1,6 @@
 // TRIP_STATE validation, optionally against the active package. Messages never echo free text.
 import {validate} from './schema-lite.mjs';
-import {readFileSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
-const S=JSON.parse(readFileSync(new URL('../contract/TRIP_STATE_SCHEMA.json',import.meta.url),'utf8'));
+import {STATE_SCHEMA as S} from './schemas.mjs';
 const BAD=new Set(['__proto__','constructor','prototype']);
 export function validateState(raw,pkg=null){
   let st;try{st=typeof raw==='string'?JSON.parse(raw):raw;}catch{return {ok:false,errors:['niepoprawny JSON']};}
@@ -35,8 +33,12 @@ export function validateState(raw,pkg=null){
   }
   return {ok:errors.length===0,errors};
 }
-if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const pkg=process.argv[3]?JSON.parse(readFileSync(process.argv[3],'utf8')):null;
-  const r=validateState(readFileSync(process.argv[2],'utf8'),pkg);
-  console.log(r.ok?'OK':'FAIL:\n - '+r.errors.join('\n - '));process.exit(r.ok?0:1);
+if(typeof process!=='undefined'&&process.argv?.[1]){
+  const {fileURLToPath}=await import('node:url');
+  if(process.argv[1]===fileURLToPath(import.meta.url)){
+    const {readFileSync}=await import('node:fs');
+    const pkg=process.argv[3]?JSON.parse(readFileSync(process.argv[3],'utf8')):null;
+    const r=validateState(readFileSync(process.argv[2],'utf8'),pkg);
+    console.log(r.ok?'OK':'FAIL:\n - '+r.errors.join('\n - '));process.exit(r.ok?0:1);
+  }
 }
