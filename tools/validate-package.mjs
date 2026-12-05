@@ -172,6 +172,9 @@ export function semanticErrors(pkg){
     if(r.trigger==='family_energy'&&!wh.family_energy_is)E(`${w}: trigger family_energy wymaga family_energy_is`);
     if(r.trigger==='time_short'&&wh.remaining_min_at_most===undefined)E(`${w}: trigger time_short wymaga remaining_min_at_most`);
     if(r.trigger==='delay'&&wh.delay_min_at_least===undefined)E(`${w}: trigger delay wymaga delay_min_at_least`);
+    // every declared condition takes part in AND evaluation; combinations that can never be evaluated are rejected
+    if(wh.delay_min_at_least!==undefined&&r.trigger!=='delay')E(`${w}: delay_min_at_least tylko dla triggera delay (opoznienie wpisuje uzytkownik)`);
+    if((r.trigger==='weather'||r.trigger==='transport')&&wh.travel_min_over!==undefined)E(`${w}: trigger ${r.trigger} nie laczy sie z travel_min_over`);
   }
   // routes, places
   for(const r of pkg.routes||[]){const w='route '+r.id;need(placeSet,r.from_place_id,w);need(placeSet,r.to_place_id,w);need(srcSet,r.source_id,w);

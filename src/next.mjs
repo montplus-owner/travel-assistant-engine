@@ -37,13 +37,24 @@ export function checkState(checkId,ctx){
 const triOf=r=>r==='met'?true:r==='unmet'?false:'unknown';
 
 // ---------- deadlines ----------
-export function deadlineStatuses(ctx){
-  return ctx.pkg.deadlines?.filter(d=>d.day_id===ctx.day.id).map(d=>deadlineStatus(d,ctx)).filter(Boolean)||[];
+/** A deadline is closed only by real completion: every activity bound to it (deadline_id) is done. Elapsed time never closes it;
+ *  skipped does not close it; a deadline protecting several activities stays open until all are done.
+ *  A plan target without own activities that relates to an official deadline follows that deadline. */
+export function deadlineClosed(id,ctx,seen=new Set()){
+  if(seen.has(id))return false;seen.add(id);
+  const d=ctx.pkg.deadlines?.find(x=>x.id===id);if(!d)return false;
+  const linked=ctx.pkg.activities.filter(a=>a.deadline_id===id);
+  if(linked.length)return linked.every(a=>statusOf(ctx.state,a.id)==='done');
+  return d.relates_to?deadlineClosed(d.relates_to,ctx,seen):false;
 }
-/** Status of one deadline by id (any day), or null. */
+export function deadlineStatuses(ctx){
+  return ctx.pkg.deadlines?.filter(d=>d.day_id===ctx.day.id&&!deadlineClosed(d.id,ctx)).map(d=>deadlineStatus(d,ctx)).filter(Boolean)||[];
+}
+/** Status of one deadline by id (any day): null, {state:'closed'} or a deadlineStatus result. */
 export function statusOfDeadline(id,ctx){
   const d=ctx.pkg.deadlines?.find(x=>x.id===id);
-  return d?deadlineStatus(d,ctx):null;
+  if(!d)return null;
+  return deadlineClosed(id,ctx)?{id,state:'closed'}:deadlineStatus(d,ctx);
 }
 
 // ---------- programs ----------
@@ -115,7 +126,9 @@ export function nextAction(ctx){
   const blocked=[];let firstCheck=null,firstReady=null;
   for(const a of open){
     // a dependency on something absent from the chosen variant neither blocks nor auto-skips: it is ignored (and reported)
-    const dep=ids=>ids.filter(id=>visible.has(id)),ign=[...(a.depends_on||[]),...(a.depends_on_settled||[])].filter(id=>!visible.has(id));
+    // only a SAME-DAY activity missing from the chosen variant is ignored; a dependency on another day is always honored
+    const absent=id=>!visible.has(id)&&pkg.activities.find(x=>x.id===id)?.day_id===day.id;
+    const dep=ids=>ids.filter(id=>!absent(id)),ign=[...(a.depends_on||[]),...(a.depends_on_settled||[])].filter(absent);
     const unmet=[...dep(a.depends_on||[]).filter(id=>statusOf(state,id)!=='done'),...dep(a.depends_on_settled||[]).filter(id=>!['done','skipped'].includes(statusOf(state,id)))];
     if(unmet.length){blocked.push({id:a.id,reason:'depends_on',on:unmet});continue;}
     const results=[];
@@ -139,45 +152,57 @@ export function nextAction(ctx){
 
 // ---------- Plan B ----------
 const AUTO=new Set(['unknown_stage','time_short','family_energy','live_signal','travel_time']);
+/** Current stage: from the confirmed phase, else the day's only stage, else null (unknown). */
+export const currentStage=(pkg,day,phase)=>stageOfPhase(pkg,phase)||(day.stage_ids?.length===1?pkg.stages.find(s=>s.id===day.stage_ids[0])||null:null);
+/** All declared conditions take part (AND, tri-state). false anywhere => false; else unknown anywhere => unknown. */
 function ruleStatus(r,ctx,trigger,delayMin){
   const w=r.when||{},missing=[];let res=true;
   const fold=v=>{if(v===false)res=false;else if(v==='unknown'&&res!==false)res='unknown';};
   const pol=policyOf(ctx.pkg);
-  if(w.phase_in?.length){if(noPhase(ctx.phase)){missing.push('phase');fold('unknown');}else fold(w.phase_in.includes(ctx.phase));}
   let estimate=null;
-  switch(r.trigger){
-    case 'unknown_stage':fold(noPhase(ctx.phase));
-      if(res===true&&w.phase_in?.length)return {status:false,missing:[]};
-      break;
-    case 'weather':case 'transport':fold(trigger===r.trigger);break;
-    case 'delay':{if(trigger!=='delay')fold(false);else if(delayMin===undefined){missing.push('delay');fold('unknown');}else fold(delayMin>=(w.delay_min_at_least??0));break;}
-    case 'family_energy':{
-      const e=readEntry(ctx.state?.family_energy,ctx,pol.family_energy_max_age_min);
-      if(e.why){missing.push('family_energy:'+e.why);fold('unknown');}else fold(e.entry.level===w.family_energy_is);break;}
-    case 'live_signal':{
-      const sigs=ctx.state?.live_signals||{};
-      const rs=(w.live_signals||[]).map(s=>{
-        const key=s.source_id?`${s.signal}:${s.source_id}`:s.signal;
-        const e=readEntry(sigs[key],ctx,pol.live_signal_max_age_min);
-        if(e.why){missing.push(`live:${s.signal}:${e.why}`);return 'unknown';}
-        return e.entry.state==='confirmed';});
-      fold(all3(rs));break;}
-    case 'travel_time':{
-      const route=ctx.pkg.routes?.find(x=>x.id===w.route_id);
-      const ent=ctx.state?.travel_estimates?.[w.route_id];
-      const okOwn=ent&&fresh(ent.at,ctx.nowMs,pol.travel_estimate_max_age_min)&&sameRev(ent.rev,route);
-      let v;
-      if(okOwn)v=ent.minutes;
-      else if(w.accept_planning_estimate&&route&&route.est_kind!=='unknown'&&route.est_minutes!==undefined){v=route.est_minutes;estimate='planning';}
-      if(v===undefined){missing.push('travel_estimate:'+w.route_id+(ent?(sameRev(ent.rev,route)?':stale':':stale_revision'):''));fold('unknown');}
-      else fold(v>w.travel_min_over);
-      break;}
-    case 'time_short':break;
+  // trigger gate (user-chosen triggers)
+  if(r.trigger==='weather'||r.trigger==='transport')fold(trigger===r.trigger);
+  if(r.trigger==='delay')fold(trigger==='delay');
+  // stage scope: a rule for another stage never fires, an unknown stage makes it UNKNOWN
+  if(r.stage_id){const st=currentStage(ctx.pkg,ctx.day,ctx.phase);
+    if(!st){missing.push('stage');fold('unknown');}else fold(st.id===r.stage_id);}
+  if(w.phase_in?.length){if(noPhase(ctx.phase)){missing.push('phase');fold('unknown');}else fold(w.phase_in.includes(ctx.phase));}
+  if(r.trigger==='unknown_stage'){fold(noPhase(ctx.phase));if(res===true&&w.phase_in?.length)return {status:false,missing:[]};}
+  if(w.delay_min_at_least!==undefined){if(delayMin===undefined){missing.push('delay');fold('unknown');}else fold(delayMin>=w.delay_min_at_least);}
+  if(w.family_energy_is!==undefined){
+    const e=readEntry(ctx.state?.family_energy,ctx,pol.family_energy_max_age_min);
+    if(e.why){missing.push('family_energy:'+e.why);fold('unknown');}else fold(e.entry.level===w.family_energy_is);}
+  if(w.live_signals?.length){
+    const sigs=ctx.state?.live_signals||{};
+    const rs=w.live_signals.map(s=>{
+      const key=s.source_id?`${s.signal}:${s.source_id}`:s.signal;
+      const e=readEntry(sigs[key],ctx,s.max_age_min??pol.live_signal_max_age_min);
+      if(e.why){missing.push(`live:${s.signal}:${e.why}`);return 'unknown';}
+      const sc=s.scope||'day';
+      if(sc==='route'){
+        if(e.entry.route_id===undefined){missing.push(`live:${s.signal}:scope_unknown`);return 'unknown';}
+        if(e.entry.route_id!==w.route_id){missing.push(`live:${s.signal}:other_route`);return 'unknown';} // evidence about another route says nothing here
+      }else if(sc==='stage'){
+        if(e.entry.stage_id===undefined){missing.push(`live:${s.signal}:scope_unknown`);return 'unknown';}
+        if(e.entry.stage_id!==r.stage_id){missing.push(`live:${s.signal}:other_stage`);return 'unknown';}
+      }
+      return e.entry.state==='confirmed';});
+    fold(all3(rs));}
+  if(w.travel_min_over!==undefined){
+    const route=ctx.pkg.routes?.find(x=>x.id===w.route_id);
+    const ent=ctx.state?.travel_estimates?.[w.route_id];
+    const okOwn=ent&&fresh(ent.at,ctx.nowMs,pol.travel_estimate_max_age_min)&&sameRev(ent.rev,route);
+    let v;
+    if(okOwn)v=ent.minutes;
+    else if(w.accept_planning_estimate&&route&&route.est_kind!=='unknown'&&route.est_minutes!==undefined){v=route.est_minutes;estimate='planning';}
+    if(v===undefined){missing.push('travel_estimate:'+w.route_id+(ent?(sameRev(ent.rev,route)?':stale':':stale_revision'):''));fold('unknown');}
+    else fold(v>w.travel_min_over);
   }
-  if(r.trigger==='time_short'){
+  if(w.remaining_min_at_most!==undefined){
     const target=r.relative_to_deadline_id?statusOfDeadline(r.relative_to_deadline_id,ctx):deadlineStatuses(ctx).filter(s=>s.state==='countdown').sort((a,b)=>a.remaining-b.remaining)[0];
-    if(!target||target.state!=='countdown'){missing.push('deadline_time');fold('unknown');}
-    else if(w.remaining_min_at_most!==undefined)fold(target.remaining<=w.remaining_min_at_most);
+    if(target?.state==='closed')fold(false); // the obligation is already done: no time pressure
+    else if(!target||target.state!=='countdown'){missing.push('deadline_time');fold('unknown');}
+    else fold(target.remaining<=w.remaining_min_at_most);
   }
   return {status:res,missing,estimate};
 }
