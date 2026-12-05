@@ -1,30 +1,137 @@
 {
   "state_version": "1.0",
   "trip_id": "demo-northport-2030",
-  "package_revision": 4,
+  "package_revision": 5,
   "updated_at": "2030-05-10T15:00:00Z",
   "activities": {
-    "a-d0-checkin": {"status": "done", "at": "2030-05-09T15:10:00Z"},
-    "a-d0-flight": {"status": "done", "at": "2030-05-10T03:40:00Z"},
-    "a-d1-breakfast": {"status": "done", "at": "2030-05-10T14:00:00Z"},
-    "a-d1-museum": {"status": "skipped", "at": "2030-05-10T15:00:00Z", "reason": "pogoda"}
+    "a-d0-checkin": {
+      "status": "done",
+      "at": "2030-05-09T15:10:00Z"
+    },
+    "a-d0-flight": {
+      "status": "done",
+      "at": "2030-05-10T03:40:00Z"
+    },
+    "a-d1-breakfast": {
+      "status": "done",
+      "at": "2030-05-10T14:00:00Z"
+    },
+    "a-d1-museum": {
+      "status": "skipped",
+      "at": "2030-05-10T15:00:00Z",
+      "reason": "pogoda"
+    }
   },
   "orphaned": {
-    "a-d1-old-tour": {"status": "done", "at": "2030-05-10T14:30:00Z", "reason": "removed_by_import", "package_revision": 3}
+    "a-d1-old-tour": {
+      "status": "skipped",
+      "at": "2030-05-10T14:30:00Z",
+      "skip_reason": "pogoda",
+      "orphan_reason": "removed_by_import",
+      "package_revision": 4
+    }
   },
-  "day_phase": {"d1": "ph-out"},
-  "time_anchors": {"ship": {"wall": "2030-05-12T10:00", "confirmed_epoch_ms": 1904000000000}},
-  "manual_deadlines": {"dl-d2-slot": {"time": "11:00", "basis": "zone", "timezone": "America/Chicago", "how": "carrier_app", "confirmed_at": "2030-05-10T12:00:00Z", "note": "wczesniejszy slot w aplikacji armatora"}},
-  "live_signals": {"road_blocked:src-traffic": {"state": "confirmed", "at": "2030-05-10T14:50:00Z"}},
-  "family_energy": {"level": "low", "at": "2030-05-10T14:55:00Z"},
-  "travel_estimates": {"rt-d1-museum": {"minutes": 80, "at": "2030-05-10T14:52:00Z"}},
-  "active_program": {"d1": "prog-d1-alt"},
+  "day_phase": {
+    "d1": "ph-out"
+  },
+  "time_anchors": {
+    "ship": {
+      "wall": "2030-05-12T10:00",
+      "confirmed_epoch_ms": 1904828400000
+    }
+  },
+  "manual_deadlines": {
+    "dl-d2-slot": {
+      "time": "11:00",
+      "basis": "zone",
+      "timezone": "America/Chicago",
+      "how": "carrier_app",
+      "confirmed_at": "2030-05-10T12:00:00Z",
+      "note": "wczesniejszy slot w aplikacji armatora",
+      "rev": 1
+    }
+  },
+  "live_signals": {
+    "road_blocked:src-traffic": {
+      "state": "confirmed",
+      "at": "2030-05-10T14:50:00Z",
+      "day_id": "d1"
+    }
+  },
+  "family_energy": {
+    "level": "low",
+    "at": "2030-05-10T14:55:00Z",
+    "day_id": "d1"
+  },
+  "travel_estimates": {
+    "rt-d1-museum": {
+      "minutes": 80,
+      "at": "2030-05-10T14:52:00Z",
+      "rev": 1
+    }
+  },
+  "active_program": {
+    "d1": {
+      "program_id": "prog-d1-alt",
+      "rev": 1
+    }
+  },
   "user_flags": {},
-  "readiness": {"rd-maps": {"checked": true, "at": "2030-05-08T10:00:00Z"}},
+  "readiness": {
+    "rd-maps": {
+      "checked": true,
+      "at": "2030-05-08T10:00:00Z"
+    }
+  },
   "feedback": [
-    {"id": "fb-0001-demo", "at": "2030-05-10T15:05:00Z", "kind": "deviation", "day_id": "d1", "activity_id": "a-d1-museum", "text": "Pominieto muzeum.", "plan_b_rule_id": "pb-d1-road", "program_id": "prog-d1-alt", "decision_reason": "Potwierdzona blokada drogi", "outcome": {"result": "helped", "text": "Program alternatywny wystarczyl."}}
+    {
+      "id": "fb-0001-demo",
+      "at": "2030-05-10T15:05:00Z",
+      "kind": "deviation",
+      "day_id": "d1",
+      "activity_id": "a-d1-museum",
+      "text": "Pominieto muzeum.",
+      "plan_b_rule_id": "pb-d1-road",
+      "program_id": "prog-d1-alt",
+      "decision_reason": "Potwierdzona blokada drogi",
+      "outcome": {
+        "result": "helped",
+        "text": "Program alternatywny wystarczyl."
+      }
+    }
   ],
   "import_history": [
-    {"action": "import", "revision": 4, "imported_at": "2030-05-08T09:00:00Z", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"}
+    {
+      "action": "import",
+      "revision": 5,
+      "imported_at": "2030-05-08T09:00:00Z",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "current_day_id": "d1",
+  "check_results": {
+    "chk-ride-safety": {
+      "result": "met",
+      "at": "2030-05-10T12:00:00Z",
+      "rev": 1
+    },
+    "chk-museum-open": {
+      "result": "unmet",
+      "at": "2030-05-10T14:40:00Z",
+      "rev": 1
+    }
+  },
+  "stale_confirmations": [
+    {
+      "kind": "check_result",
+      "key": "chk-old-check",
+      "why": "meaning_changed",
+      "package_revision": 5,
+      "entry": {
+        "result": "met",
+        "at": "2030-05-09T10:00:00Z",
+        "rev": 1
+      }
+    }
   ]
 }

@@ -62,7 +62,7 @@ accepts('oficjalny termin bez znanej godziny (potrzeba sprawdzenia)',()=>{});
 rejects('bufor na terminie oficjalnym (podwojne odejmowanie)',p=>{dl(p,'dl-d2-slot').buffer_min=30;},/bufor/);
 rejects('relates_to na terminie oficjalnym',p=>{dl(p,'dl-d2-slot').relates_to='dl-d0-checkin';},/relates_to/);
 rejects('relates_to wskazuje cel planistyczny zamiast oficjalnego',p=>{dl(p,'dl-d2-leave').relates_to='dl-d1-return';},/official/);
-rejects('cel planistyczny pozniejszy niz termin oficjalny minus bufor',p=>{dl(p,'dl-d2-leave').time='11:00';},/pozniejsza/);
+rejects('cel planistyczny pozniejszy niz termin oficjalny minus bufor',p=>{dl(p,'dl-d2-leave').time='11:00';},/pozniejszy niz termin/);
 accepts('cel planistyczny wczesniejszy niz oficjalny minus bufor',p=>{dl(p,'dl-d2-leave').time='10:00';});
 rejects('cel planistyczny bez godziny i bez wyliczalnego terminu',p=>{delete dl(p,'dl-d3-aboard').time;},/bez godziny/);
 rejects('cel planistyczny z bufferem bez relates_to',p=>{dl(p,'dl-d1-return').buffer_min=20;},/relates_to/);
@@ -73,7 +73,7 @@ rejects('nieistniejaca data terminu',p=>{dl(p,'dl-d0-checkin').date='2030-13-01'
 
 // --- zaleznosci: done != skipped ---
 rejects('depends_on_settled wskazuje czynnosc HARD',p=>{act(p,'a-d1-alt-walk').depends_on_settled=['a-d1-return'];},/HARD/);
-rejects('to samo ID w depends_on i depends_on_settled',p=>{act(p,'a-d1-return').depends_on=['a-d1-museum'];},/jednoczesnie/);
+rejects('to samo ID w depends_on i depends_on_settled',p=>{act(p,'a-d1-alt-walk').depends_on=['a-d1-alt-cafe'];},/jednoczesnie/);
 rejects('samozaleznosc',p=>{act(p,'a-d1-museum').depends_on=['a-d1-museum'];},/siebie/);
 rejects('brakujaca zaleznosc settled',p=>{act(p,'a-d1-return').depends_on_settled=['nie-ma'];},/brak odwolania/);
 

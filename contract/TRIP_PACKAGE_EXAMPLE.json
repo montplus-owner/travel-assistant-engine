@@ -2,9 +2,9 @@
   "schema_version": "1.0",
   "min_engine_version": "1.0.0",
   "trip_id": "demo-northport-2030",
-  "revision": 4,
+  "revision": 5,
   "generated_at": "2030-05-01T10:00:00Z",
-  "title": "DEMO: Northport i rejs Sea Demo (dane fikcyjne, draft 2)",
+  "title": "DEMO: Northport i rejs Sea Demo (dane fikcyjne, draft 3)",
   "locale": "pl-PL",
   "home_timezone": "Europe/Warsaw",
   "stages": [
@@ -29,7 +29,8 @@
           "id": "ph-gate",
           "label": "Odprawiony"
         }
-      ]
+      ],
+      "country": "PL"
     },
     {
       "id": "st-city",
@@ -50,14 +51,16 @@
           "id": "ph-transfer",
           "label": "W drodze do portu"
         }
-      ]
+      ],
+      "country": "US"
     },
     {
       "id": "st-terminal",
       "context": "port",
       "label": "Terminal portowy (czas portu)",
       "time_basis": "zone",
-      "timezone": "America/Chicago"
+      "timezone": "America/Chicago",
+      "country": "US"
     },
     {
       "id": "st-ship",
@@ -218,7 +221,9 @@
       "conditions": [
         {
           "type": "live_check",
-          "label": "Sprawdz godziny otwarcia LIVE"
+          "label": "Godziny otwarcia sprawdzone",
+          "check_id": "chk-museum-open",
+          "max_age_min": 120
         }
       ],
       "tags": [
@@ -227,7 +232,8 @@
       "cost": {
         "amount": 12,
         "currency": "USD",
-        "kind": "estimate"
+        "kind": "estimate",
+        "basis": "per_person"
       }
     },
     {
@@ -243,9 +249,6 @@
       "place_id": "pl-lodging-a",
       "tags": [
         "logistics"
-      ],
-      "depends_on_settled": [
-        "a-d1-museum"
       ]
     },
     {
@@ -265,9 +268,12 @@
       "requirements": [
         {
           "kind": "safety_equipment",
-          "text": "Sprawdz u przewoznika wymagane wyposazenie bezpieczenstwa przewozu (fikcyjny przyklad)."
+          "text": "Wymagane wyposazenie bezpieczenstwa przewozu: potwierdz u przewoznika (fikcyjny przyklad).",
+          "check_id": "chk-ride-safety",
+          "blocking": true
         }
-      ]
+      ],
+      "route_id": "rt-d2-terminal"
     },
     {
       "id": "a-d2-checkin",
@@ -318,7 +324,8 @@
         },
         {
           "type": "remaining_min_at_least",
-          "minutes": 120
+          "minutes": 120,
+          "deadline_id": "dl-d3-aboard"
         }
       ],
       "tags": [
@@ -365,6 +372,9 @@
       "time_kind": "plan_target",
       "tags": [
         "attraction"
+      ],
+      "depends_on_settled": [
+        "a-d1-alt-cafe"
       ]
     },
     {
@@ -397,7 +407,8 @@
         "how": "ticket",
         "verified_on": "2030-04-30"
       },
-      "stage_id": "st-airport"
+      "stage_id": "st-airport",
+      "rev": 1
     },
     {
       "id": "dl-d0-leave",
@@ -411,7 +422,9 @@
       "applies_in_phases": [
         "ph-home"
       ],
-      "note": "Czas wyliczany: ostateczny termin minus bufor (raz)."
+      "note": "Czas wyliczany: ostateczny termin minus bufor (raz).",
+      "rev": 1,
+      "warn_min": 30
     },
     {
       "id": "dl-d1-return",
@@ -425,7 +438,8 @@
         "ph-out"
       ],
       "stage_id": "st-city",
-      "note": "Cel planu, nie termin urzedowy."
+      "note": "Cel planu, nie termin urzedowy.",
+      "rev": 1
     },
     {
       "id": "dl-d2-slot",
@@ -437,7 +451,8 @@
       "confirmed": false,
       "stage_id": "st-terminal",
       "source_id": "src-cruise",
-      "note": "Niepotwierdzony; aktualny slot wg armatora ma pierwszenstwo."
+      "note": "Niepotwierdzony; aktualny slot wg armatora ma pierwszenstwo.",
+      "rev": 1
     },
     {
       "id": "dl-d2-leave",
@@ -451,7 +466,8 @@
       "applies_in_phases": [
         "ph-hotel",
         "ph-out"
-      ]
+      ],
+      "rev": 1
     },
     {
       "id": "dl-d3-allaboard",
@@ -462,7 +478,8 @@
       "confirmed": false,
       "basis": "ship_manual",
       "stage_id": "st-ship",
-      "note": "Godzina nieznana: sprawdz w aplikacji armatora, nie odliczamy."
+      "note": "Godzina nieznana: sprawdz w aplikacji armatora, nie odliczamy.",
+      "rev": 1
     },
     {
       "id": "dl-d3-aboard",
@@ -479,7 +496,8 @@
       "applies_in_phases": [
         "ph-ashore"
       ],
-      "note": "Cel planu, gdy all-aboard nieznany; reczny wczesniejszy all-aboard skraca go."
+      "note": "Cel planu, gdy all-aboard nieznany; reczny wczesniejszy all-aboard skraca go.",
+      "rev": 1
     }
   ],
   "plan_b_rules": [
@@ -583,7 +601,8 @@
         ],
         "max_minutes_cap": 30,
         "action_link_id": "hub-rideshare"
-      }
+      },
+      "rank_class": "safety"
     },
     {
       "id": "pb-d3-late",
@@ -606,7 +625,8 @@
           "dl-d3-aboard"
         ],
         "action_link_id": "hub-port-map"
-      }
+      },
+      "rank_class": "safety"
     }
   ],
   "places": [
@@ -710,8 +730,14 @@
       "evidence": "unverified"
     },
     {
-      "id": "src-emergency",
-      "label": "Publiczny numer alarmowy (fikcyjne zrodlo)",
+      "id": "src-emergency-us",
+      "label": "Publiczny numer alarmowy US (fikcyjne zrodlo)",
+      "evidence": "verified",
+      "verified_on": "2030-04-25"
+    },
+    {
+      "id": "src-emergency-pl",
+      "label": "Publiczny numer alarmowy PL (fikcyjne zrodlo)",
       "evidence": "verified",
       "verified_on": "2030-04-25"
     }
@@ -786,7 +812,7 @@
       ]
     },
     {
-      "id": "em-medical",
+      "id": "em-medical-us",
       "scenario": "medical",
       "steps": [
         "Przy zagrozeniu zycia dzwon pod numer alarmowy.",
@@ -794,12 +820,21 @@
       ],
       "contacts": [
         {
-          "label": "Numer alarmowy",
+          "label": "Numer alarmowy (US, fikcyjne zrodlo)",
           "kind": "emergency_services",
-          "tel": "tel:112",
-          "source_id": "src-emergency"
+          "tel": "tel:911",
+          "source_id": "src-emergency-us"
         }
-      ]
+      ],
+      "applies_to": {
+        "country_codes": [
+          "US"
+        ],
+        "stage_ids": [
+          "st-city",
+          "st-terminal"
+        ]
+      }
     },
     {
       "id": "em-nonet",
@@ -807,6 +842,30 @@
       "steps": [
         "Uzyj lokalnej kopii planu i map offline.",
         "Poszukaj Wi-Fi w terminalu lub kawiarni."
+      ]
+    },
+    {
+      "id": "em-medical-pl",
+      "scenario": "medical",
+      "steps": [
+        "Przy zagrozeniu zycia dzwon pod numer alarmowy.",
+        "Potem skontaktuj sie z assistance (dane polisy poza aplikacja)."
+      ],
+      "applies_to": {
+        "country_codes": [
+          "PL"
+        ],
+        "stage_ids": [
+          "st-airport"
+        ]
+      },
+      "contacts": [
+        {
+          "label": "Numer alarmowy (PL, fikcyjne zrodlo)",
+          "kind": "emergency_services",
+          "tel": "tel:112",
+          "source_id": "src-emergency-pl"
+        }
       ]
     }
   ],
@@ -844,7 +903,8 @@
         "a-d1-breakfast",
         "a-d1-museum",
         "a-d1-return"
-      ]
+      ],
+      "rev": 1
     },
     {
       "id": "prog-d1-alt",
@@ -856,7 +916,8 @@
         "a-d1-alt-cafe",
         "a-d1-alt-walk",
         "a-d1-return"
-      ]
+      ],
+      "rev": 1
     }
   ],
   "routes": [
@@ -870,9 +931,11 @@
       "cost": {
         "amount": 8.5,
         "currency": "USD",
-        "kind": "estimate"
+        "kind": "estimate",
+        "basis": "per_ride"
       },
-      "source_id": "src-traffic"
+      "source_id": "src-traffic",
+      "rev": 1
     },
     {
       "id": "rt-d2-terminal",
@@ -880,7 +943,30 @@
       "to_place_id": "pl-terminal",
       "mode": "rideshare",
       "est_kind": "unknown",
-      "note": "Brak szacunku: silnik nie wymysla czasu dojazdu."
+      "note": "Brak szacunku: silnik nie wymysla czasu dojazdu.",
+      "rev": 1
+    }
+  ],
+  "signal_policy": {
+    "live_signal_max_age_min": 60,
+    "travel_estimate_max_age_min": 30,
+    "family_energy_max_age_min": 180,
+    "check_max_age_min": 120
+  },
+  "checks": [
+    {
+      "id": "chk-ride-safety",
+      "label": "Wyposazenie bezpieczenstwa przewozu potwierdzone u przewoznika",
+      "kind": "requirement",
+      "max_age_min": 720,
+      "rev": 1
+    },
+    {
+      "id": "chk-museum-open",
+      "label": "Muzeum otwarte dzis (sprawdz LIVE)",
+      "kind": "live",
+      "max_age_min": 120,
+      "rev": 1
     }
   ]
 }
